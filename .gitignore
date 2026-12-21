@@ -1,1 +1,53 @@
+# Build artifacts
+# Build artifacts
 build/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.out
+*.exe
+*.dSYM/
+
+# Debug and temporary files
+core
+*.tmp
+*.log
+*.bak
+*~
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.out
+*.exe
+*.dSYM/
+
+# Debug and temporary files
+core
+*.tmp
+*.log
+*.bak
+*~
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
