@@ -68,6 +68,7 @@ More examples live in [`examples/`](./examples/):
 - [`examples/hybrid_list_demo.rine`](./examples/hybrid_list_demo.rine) (hybrid `list`, `check(...) == int`, range-`for`, `++`, optional parens)
 - [`examples/input_demo.rine`](./examples/input_demo.rine) (`input a, b;`, `input "Name: ", name;`, and `readFloat`)
 - [`examples/seconddegree.rine`](./examples/seconddegree.rine) (quadratic equation solver)
+- [`examples/algebra_demo.rine`](./examples/algebra_demo.rine) (pure-Catherine `lib algebra;` showcase)
 
 ---
 
@@ -116,6 +117,7 @@ make clean    # Removes ./build
 | `file` | `lib file;` | `readFile`, `writeFile`, `appendFile`, `fileExists`, `deleteFile` |
 | `time` | `lib time;` | `sleep`, `nowMs`, `nowSec` |
 | `random` | `lib random;` | `seed`, `randInt`, `randFloat` |
+| `algebra` | `lib algebra;` | Pure Catherine ([`stdlib/algebra/algebra.rine`](./stdlib/algebra/algebra.rine)): `solveLinear`, `printLinear`, `solveQuadratic`, `printQuadratic`, `solveSystem2`, `printSystem2`, `isPrime`, `primeFactors`, `divisors`, `factorial`, `nPr`, `nCr`, `fibonacci`, `evalPoly`, `derivPoly`, `sumTo`, `arithmeticSum`, `geometricSum` |
 
 C++17 runtime headers live in [`stdlib/catherine/`](./stdlib/catherine/) and reference signatures live in [`stdlib/`](./stdlib/).
 

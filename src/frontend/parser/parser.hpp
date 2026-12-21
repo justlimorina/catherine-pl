@@ -78,6 +78,9 @@ private:
 };
 
 Program parseSource(const std::string& source, const std::string& filename = "<input>");
-Program loadProgramWithImports(const std::string& filepath);
+bool isCoreCppStdlib(const std::string& name);
+std::string resolveStdlibDir(const std::string& exe_dir = "", const std::string& source_file = "");
+Program expandStdlibImports(Program prog, const std::string& exe_dir = "");
+Program loadProgramWithImports(const std::string& filepath, const std::string& exe_dir = "");
 
 } // namespace cath

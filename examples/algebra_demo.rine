@@ -1,0 +1,30 @@
+lib algebra;
+
+echo "=== Equations ===";
+echo "linear 2x - 6 = 0 -> ${solveLinear(2.0, -6.0)}";
+printLinear(0.0, 5.0);
+echo "quadratic x^2 - 3x + 2 = 0 -> ${solveQuadratic(1.0, -3.0, 2.0)}";
+printQuadratic(1.0, 2.0, 1.0);
+echo "system2 -> ${solveSystem2(1.0, 1.0, 5.0, 2.0, -1.0, 1.0)}";
+printSystem2(1.0, 1.0, 5.0, 2.0, -1.0, 1.0);
+printSystem2(1.0, 2.0, 3.0, 2.0, 4.0, 7.0);
+printSystem2(0.0, 0.0, 5.0, 0.0, 0.0, 0.0);
+printSystem2(1.0, 2.0, 3.0, 2.0, 4.0, 6.0);
+
+echo "=== Number Theory & Combinatorics ===";
+echo "isPrime(17): ${isPrime(17)}, isPrime(18): ${isPrime(18)}";
+echo "primeFactors(12): ${primeFactors(12)}";
+echo "divisors(12): ${divisors(12)}";
+echo "5! = ${factorial(5)}";
+echo "nPr(5, 2) = ${nPr(5, 2)}, nCr(5, 2) = ${nCr(5, 2)}";
+echo "fibonacci(10) = ${fibonacci(10)}";
+
+echo "=== Polynomials ===";
+list<float> p [1.0, -3.0, 2.0];
+echo "P(4) = ${evalPoly(p, 4.0)}";
+echo "P'(x) = ${derivPoly(p)}";
+
+echo "=== Progressions ===";
+echo "sumTo(10) = ${sumTo(10)}";
+echo "arithmeticSum(1, 2, 5) = ${arithmeticSum(1.0, 2.0, 5)}";
+echo "geometricSum(2, 3, 4) = ${geometricSum(2.0, 3.0, 4)}";

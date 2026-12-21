@@ -245,6 +245,30 @@ int main() {
         assert(out == "Name: F: Ed|10|true|11|[3, 9]|2.5\n");
     }
 
+    // 13. Pure-Catherine stdlib `lib algebra;`
+    {
+        cath::Program raw = cath::parseSource(R"(
+            lib algebra;
+            echo primeFactors(12);
+            echo divisors(6);
+            echo "${isPrime(17)}|${isPrime(9)}|${factorial(5)}|${nCr(5, 2)}|${nPr(5, 2)}|${fibonacci(10)}";
+            list<float> p [1.0, -3.0, 2.0];
+            echo "${evalPoly(p, 4.0)}|${derivPoly(p)}";
+            printSystem2(0.0, 0.0, 5.0, 0.0, 0.0, 0.0);
+            printSystem2(1.0, 1.0, 5.0, 2.0, -1.0, 1.0);
+            echo "${sumTo(10)}|${arithmeticSum(1.0, 2.0, 5)}|${geometricSum(2.0, 3.0, 4)}";
+        )", "algebra_test.rine");
+        cath::Program prog = cath::expandStdlibImports(std::move(raw));
+        cath::SemaContext sema;
+        sema.checkProgram(prog);
+        std::ostringstream out;
+        std::istringstream in;
+        cath::interp::Interpreter interp(out, in);
+        int rc = interp.runProgram(prog);
+        assert(rc == 0);
+        assert(out.str() == "[2, 2, 3]\n[1, 2, 3, 6]\ntrue|false|120|10|20|55\n6|[2, -3]\nNo solution\nx = 2, y = 3\n55|25|80\n");
+    }
+
     std::cout << "[PASS] test_interpreter\n";
     return 0;
 }

@@ -156,6 +156,23 @@ int main() {
         fs::remove_all(tmp_dir);
     }
 
+    // 6. Pure-Catherine stdlib `lib algebra;` compiles cleanly to native C++17
+    {
+        fs::path tmp_dir = fs::temp_directory_path() / "catherine_compiler_test_algebra";
+        fs::remove_all(tmp_dir);
+        fs::create_directories(tmp_dir);
+
+        cath::Program prog = cath::loadProgramWithImports("examples/algebra_demo.rine");
+        cath::SemaContext sema;
+        sema.checkProgram(prog);
+
+        fs::path bin = tmp_dir / "algebra_app";
+        auto res = cath::compiler::buildExecutable(prog, sema.importedStdlibs(), {bin.string(), false, ""});
+        assert(res.ok);
+        assert(fs::exists(bin));
+        fs::remove_all(tmp_dir);
+    }
+
     std::cout << "[PASS] test_compiler\n";
     return 0;
 }

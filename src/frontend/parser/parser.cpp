@@ -895,8 +895,60 @@ Program parseSource(const std::string& source, const std::string& filename) {
     return parser.parseProgram();
 }
 
+bool isCoreCppStdlib(const std::string& name) {
+    return name == "basic" || name == "cleaning" || name == "math" ||
+           name == "text" || name == "list" || name == "file" ||
+           name == "time" || name == "random";
+}
+
+std::string resolveStdlibDir(const std::string& exe_dir, const std::string& source_file) {
+    namespace fs = std::filesystem;
+    auto isValid = [](const fs::path& p) {
+        std::error_code ec;
+        return fs::exists(p / "catherine" / "runtime.hpp", ec);
+    };
+
+    if (const char* env = std::getenv("CATHERINE_STDLIB")) {
+        if (*env && isValid(env)) {
+            return fs::weakly_canonical(env).string();
+        }
+    }
+    if (!exe_dir.empty()) {
+        fs::path parent = fs::path(exe_dir) / ".." / "stdlib";
+        if (isValid(parent)) {
+            return fs::weakly_canonical(parent).string();
+        }
+        fs::path sibling = fs::path(exe_dir) / "stdlib";
+        if (isValid(sibling)) {
+            return fs::weakly_canonical(sibling).string();
+        }
+    }
+    std::error_code ec;
+    fs::path cwd = fs::current_path(ec) / "stdlib";
+    if (!ec && isValid(cwd)) {
+        return fs::weakly_canonical(cwd).string();
+    }
+    if (!source_file.empty()) {
+        fs::path cur = fs::weakly_canonical(fs::path(source_file), ec);
+        if (!ec) {
+            cur = cur.parent_path();
+            while (!cur.empty()) {
+                fs::path cand = cur / "stdlib";
+                if (isValid(cand)) {
+                    return fs::weakly_canonical(cand).string();
+                }
+                fs::path next = cur.parent_path();
+                if (next == cur) break;
+                cur = next;
+            }
+        }
+    }
+    return "";
+}
+
 static void loadFileRecursive(
     const std::filesystem::path& path,
+    const std::string& stdlib_dir,
     std::unordered_set<std::string>& visited,
     std::vector<StmtPtr>& out_stmts) {
     namespace fs = std::filesystem;
@@ -922,25 +974,56 @@ static void loadFileRecursive(
     fs::path dir = canon.parent_path();
 
     for (auto& stmt : prog.stmts) {
-        if (auto* lib = dynamic_cast<LibImportStmt*>(stmt.get()); lib && lib->is_user_lib) {
-            fs::path target = dir / lib->name;
-            if (target.extension().empty()) {
-                target += ".rine";
+        if (auto* lib = dynamic_cast<LibImportStmt*>(stmt.get())) {
+            if (lib->is_user_lib) {
+                fs::path target = dir / lib->name;
+                if (target.extension().empty()) {
+                    target += ".rine";
+                }
+                if (!fs::exists(target)) {
+                    throw ParseError(lib->loc, "cannot find user library '" + lib->name + "' at '" + target.string() + "'");
+                }
+                loadFileRecursive(target, stdlib_dir, visited, out_stmts);
+                continue;
             }
-            if (!fs::exists(target)) {
-                throw ParseError(lib->loc, "cannot find user library '" + lib->name + "' at '" + target.string() + "'");
+            if (!isCoreCppStdlib(lib->name) && !stdlib_dir.empty()) {
+                fs::path target = fs::path(stdlib_dir) / lib->name / (lib->name + ".rine");
+                if (fs::exists(target)) {
+                    loadFileRecursive(target, stdlib_dir, visited, out_stmts);
+                    continue;
+                }
             }
-            loadFileRecursive(target, visited, out_stmts);
-            continue;
         }
         out_stmts.push_back(std::move(stmt));
     }
 }
 
-Program loadProgramWithImports(const std::string& filepath) {
+Program expandStdlibImports(Program prog, const std::string& exe_dir) {
+    namespace fs = std::filesystem;
+    std::string stdlib_dir = resolveStdlibDir(exe_dir, "");
+    if (stdlib_dir.empty()) {
+        return prog;
+    }
     std::unordered_set<std::string> visited;
     Program result;
-    loadFileRecursive(std::filesystem::path(filepath), visited, result.stmts);
+    for (auto& stmt : prog.stmts) {
+        if (auto* lib = dynamic_cast<LibImportStmt*>(stmt.get()); lib && !lib->is_user_lib && !isCoreCppStdlib(lib->name)) {
+            fs::path target = fs::path(stdlib_dir) / lib->name / (lib->name + ".rine");
+            if (fs::exists(target)) {
+                loadFileRecursive(target, stdlib_dir, visited, result.stmts);
+                continue;
+            }
+        }
+        result.stmts.push_back(std::move(stmt));
+    }
+    return result;
+}
+
+Program loadProgramWithImports(const std::string& filepath, const std::string& exe_dir) {
+    std::string stdlib_dir = resolveStdlibDir(exe_dir, filepath);
+    std::unordered_set<std::string> visited;
+    Program result;
+    loadFileRecursive(std::filesystem::path(filepath), stdlib_dir, visited, result.stmts);
     return result;
 }
 

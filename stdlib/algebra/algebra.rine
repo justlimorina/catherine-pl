@@ -1,0 +1,275 @@
+// Standard library: lib algebra;
+// Pure Catherine implementation of common school-level algebra,
+// equation solvers, number theory, polynomials, and progressions.
+
+lib math;
+lib list;
+
+// ============================================================================
+// 1. Equations & Systems
+// ============================================================================
+
+// Solves a*x + b = 0.
+// Returns [x] if unique root exists, or [] if no solution / infinite solutions.
+list<float> solveLinear(float a, float b) {
+    list<float> roots;
+    if abs(a) < 0.000000001 {
+        return roots;
+    }
+    roots.push(-b / a);
+    return roots;
+}
+
+void printLinear(float a, float b) {
+    if abs(a) < 0.000000001 {
+        if abs(b) < 0.000000001 {
+            echo "Infinite solutions";
+        } else {
+            echo "No solution";
+        }
+        return;
+    }
+    echo "x = ${-b / a}";
+}
+
+// Solves a*x^2 + b*x + c = 0 over real numbers.
+// Returns 0, 1, or 2 roots.
+list<float> solveQuadratic(float a, float b, float c) {
+    if abs(a) < 0.000000001 {
+        return solveLinear(b, c);
+    }
+    list<float> roots;
+    float delta = b * b - 4.0 * a * c;
+    if delta < -0.000000001 {
+        return roots;
+    }
+    if abs(delta) < 0.000000001 {
+        roots.push(-b / (2.0 * a));
+        return roots;
+    }
+    float s = sqrt(delta);
+    roots.push((-b + s) / (2.0 * a));
+    roots.push((-b - s) / (2.0 * a));
+    return roots;
+}
+
+void printQuadratic(float a, float b, float c) {
+    if abs(a) < 0.000000001 {
+        printLinear(b, c);
+        return;
+    }
+    float delta = b * b - 4.0 * a * c;
+    if delta < -0.000000001 {
+        echo "No real roots";
+    } else if abs(delta) < 0.000000001 {
+        echo "Double root: x = ${-b / (2.0 * a)}";
+    } else {
+        float s = sqrt(delta);
+        float x1 = (-b + s) / (2.0 * a);
+        float x2 = (-b - s) / (2.0 * a);
+        echo "Two roots: x1 = ${x1}, x2 = ${x2}";
+    }
+}
+
+// Solves:
+//   a1*x + b1*y = c1
+//   a2*x + b2*y = c2
+// Returns [x, y] if unique solution exists, or [] otherwise.
+list<float> solveSystem2(float a1, float b1, float c1, float a2, float b2, float c2) {
+    list<float> sol;
+    float d = a1 * b2 - a2 * b1;
+    if abs(d) < 0.000000001 {
+        return sol;
+    }
+    float dx = c1 * b2 - c2 * b1;
+    float dy = a1 * c2 - a2 * c1;
+    sol.push(dx / d);
+    sol.push(dy / d);
+    return sol;
+}
+
+void printSystem2(float a1, float b1, float c1, float a2, float b2, float c2) {
+    float eps = 0.000000001;
+    float d = a1 * b2 - a2 * b1;
+    float dx = c1 * b2 - c2 * b1;
+    float dy = a1 * c2 - a2 * c1;
+
+    if abs(d) >= eps {
+        echo "x = ${dx / d}, y = ${dy / d}";
+    } else if abs(dx) >= eps || abs(dy) >= eps {
+        echo "No solution";
+    } else if (abs(a1) < eps && abs(b1) < eps && abs(c1) >= eps) || (abs(a2) < eps && abs(b2) < eps && abs(c2) >= eps) {
+        echo "No solution";
+    } else {
+        echo "Infinite solutions";
+    }
+}
+
+// ============================================================================
+// 2. Number Theory & Combinatorics
+// ============================================================================
+
+bool isPrime(int n) {
+    if n < 2 {
+        return false;
+    }
+    if n == 2 {
+        return true;
+    }
+    if n % 2 == 0 {
+        return false;
+    }
+    for int i = 3; i * i <= n; i += 2 {
+        if n % i == 0 {
+            return false;
+        }
+    }
+    return true;
+}
+
+list<int> primeFactors(int n) {
+    list<int> factors;
+    int cur = n;
+    if cur < 2 {
+        return factors;
+    }
+    while cur % 2 == 0 {
+        factors.push(2);
+        cur /= 2;
+    }
+    int f = 3;
+    while f * f <= cur {
+        while cur % f == 0 {
+            factors.push(f);
+            cur /= f;
+        }
+        f += 2;
+    }
+    if cur > 1 {
+        factors.push(cur);
+    }
+    return factors;
+}
+
+list<int> divisors(int n) {
+    list<int> divs;
+    if n <= 0 {
+        return divs;
+    }
+    for int i = 1; i * i <= n; i++ {
+        if n % i == 0 {
+            divs.push(i);
+            if i != n / i {
+                divs.push(n / i);
+            }
+        }
+    }
+    divs.sort();
+    return divs;
+}
+
+int factorial(int n) {
+    assert(n >= 0, "factorial requires n >= 0");
+    int res = 1;
+    for int i = 2; i <= n; i++ {
+        res *= i;
+    }
+    return res;
+}
+
+int nPr(int n, int r) {
+    if r < 0 || r > n {
+        return 0;
+    }
+    int res = 1;
+    for int i = 0; i < r; i++ {
+        res *= (n - i);
+    }
+    return res;
+}
+
+int nCr(int n, int r) {
+    if r < 0 || r > n {
+        return 0;
+    }
+    int k = r;
+    if k > n - k {
+        k = n - k;
+    }
+    int res = 1;
+    for int i = 1; i <= k; i++ {
+        res = (res * (n - k + i)) / i;
+    }
+    return res;
+}
+
+int fibonacci(int n) {
+    if n <= 0 {
+        return 0;
+    }
+    if n == 1 {
+        return 1;
+    }
+    int prev = 0;
+    int curr = 1;
+    for int i = 2; i <= n; i++ {
+        int next = prev + curr;
+        prev = curr;
+        curr = next;
+    }
+    return curr;
+}
+
+// ============================================================================
+// 3. Polynomials (highest degree first: [1.0, -3.0, 2.0] = x^2 - 3x + 2)
+// ============================================================================
+
+float evalPoly(list<float> coeffs, float x) {
+    float acc = 0.0;
+    for float c : coeffs {
+        acc = acc * x + c;
+    }
+    return acc;
+}
+
+list<float> derivPoly(list<float> coeffs) {
+    list<float> deriv;
+    int n = coeffs.len();
+    if n <= 1 {
+        deriv.push(0.0);
+        return deriv;
+    }
+    for int i = 0; i < n - 1; i++ {
+        float power = toFloat(n - 1 - i);
+        deriv.push(coeffs[i] * power);
+    }
+    return deriv;
+}
+
+// ============================================================================
+// 4. Progressions & Series
+// ============================================================================
+
+int sumTo(int n) {
+    if n <= 0 {
+        return 0;
+    }
+    return n * (n + 1) / 2;
+}
+
+float arithmeticSum(float first, float diff, int count) {
+    if count <= 0 {
+        return 0.0;
+    }
+    return toFloat(count) * (2.0 * first + toFloat(count - 1) * diff) / 2.0;
+}
+
+float geometricSum(float first, float ratio, int count) {
+    if count <= 0 {
+        return 0.0;
+    }
+    if abs(ratio - 1.0) < 0.000000001 {
+        return first * toFloat(count);
+    }
+    return first * (1.0 - pow(ratio, toFloat(count))) / (1.0 - ratio);
+}

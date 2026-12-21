@@ -54,7 +54,7 @@ static int computeBraceDelta(const std::string& line) {
     return delta;
 }
 
-static int runRepl() {
+static int runRepl(const std::string& exe_dir) {
     cath::SemaContext sema;
     cath::interp::Interpreter interp(std::cout, std::cin);
     // Keep AST allocations alive for functions/classes defined in earlier REPL turns.
@@ -83,7 +83,8 @@ static int runRepl() {
         brace_depth = 0;
 
         try {
-            auto prog = std::make_unique<cath::Program>(cath::parseSource(buffer, "<repl>"));
+            cath::Program raw = cath::parseSource(buffer, "<repl>");
+            auto prog = std::make_unique<cath::Program>(cath::expandStdlibImports(std::move(raw), exe_dir));
             // Snapshot sema on error? Simple copy for v0 so failed lines don't leave partial state.
             cath::SemaContext trial = sema;
             trial.checkProgram(*prog);
@@ -127,7 +128,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (cmd == "repl") {
-        return runRepl();
+        return runRepl(exe_dir);
     }
 
     if (cmd == "check") {
@@ -136,7 +137,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         try {
-            cath::Program prog = cath::loadProgramWithImports(argv[2]);
+            cath::Program prog = cath::loadProgramWithImports(argv[2], exe_dir);
             cath::SemaContext sema;
             sema.checkProgram(prog);
             return 0;
@@ -152,7 +153,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         try {
-            cath::Program prog = cath::loadProgramWithImports(argv[2]);
+            cath::Program prog = cath::loadProgramWithImports(argv[2], exe_dir);
             cath::SemaContext sema;
             sema.checkProgram(prog);
             cath::interp::Interpreter interp;
@@ -186,7 +187,7 @@ int main(int argc, char** argv) {
         }
 
         try {
-            cath::Program prog = cath::loadProgramWithImports(input_file);
+            cath::Program prog = cath::loadProgramWithImports(input_file, exe_dir);
             cath::SemaContext sema;
             sema.checkProgram(prog);
 

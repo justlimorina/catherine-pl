@@ -236,6 +236,17 @@ int main() {
         assert(threw_parse);
     }
 
+    // 16. Pure-Catherine stdlib loading (`lib algebra;`) & unknown stdlib error
+    {
+        cath::Program prog = cath::loadProgramWithImports("examples/algebra_demo.rine");
+        cath::SemaContext sema;
+        sema.checkProgram(prog);
+        assert(sema.hasStdlib("math"));
+        assert(sema.hasStdlib("list"));
+    }
+
+    assert(throwsSema(R"(lib nonexistent;)", "unknown standard library"));
+
     std::cout << "[PASS] test_frontend\n";
     return 0;
 }
