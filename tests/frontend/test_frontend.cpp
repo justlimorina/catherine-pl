@@ -191,6 +191,51 @@ int main() {
         if check(nums[0]) == UnknownType { echo 1; }
     )", "unknown variable"));
 
+    // 15. input statement valid & invalid forms
+    {
+        auto prog = cath::parseSource(R"(
+            lib list;
+            class Box { int v; }
+            Box b;
+            int x, y;
+            float z;
+            bool ok;
+            string name;
+            list<int> xs [1, 2];
+            input "Name: ", name;
+            input x, y, z, ok;
+            input b.v, xs[0];
+        )", "input_ok.rine");
+        cath::SemaContext sema;
+        sema.checkProgram(prog);
+    }
+
+    assert(throwsSema(R"(
+        string s = "hi";
+        input s[0];
+    )", "immutable"));
+
+    assert(throwsSema(R"(
+        class Box { int v; }
+        Box b;
+        input b;
+    )", "does not support target type"));
+
+    {
+        bool threw_parse = false;
+        try {
+            cath::parseSource(R"(
+                int x;
+                input 123, x;
+            )", "input_bad.rine");
+        } catch (const cath::ParseError& e) {
+            std::string msg = e.what();
+            assert(msg.find("invalid input target") != std::string::npos);
+            threw_parse = true;
+        }
+        assert(threw_parse);
+    }
+
     std::cout << "[PASS] test_frontend\n";
     return 0;
 }

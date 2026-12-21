@@ -1,5 +1,6 @@
 #include "interpreter/eval/eval.hpp"
 #include "interpreter/runtime/builtins.hpp"
+#include <catherine/basic.hpp>
 #include <cmath>
 #include <stdexcept>
 
@@ -253,6 +254,52 @@ void Interpreter::execStmt(
             out_ << std::flush;
         } else {
             out_ << '\n';
+        }
+        return;
+    }
+    if (auto* in_stmt = dynamic_cast<const InputStmt*>(&stmt)) {
+        if (in_stmt->prompt) {
+            out_ << valueToString(evalExpr(*in_stmt->prompt, env, self)) << std::flush;
+        }
+        for (const auto& target : in_stmt->targets) {
+            std::string line;
+            std::getline(in_, line);
+            Value parsed;
+            try {
+                switch (target->inferred_type.kind) {
+                    case TypeRef::Kind::Int: parsed = catherine::basic::toInt(line); break;
+                    case TypeRef::Kind::Float: parsed = catherine::basic::toFloat(line); break;
+                    case TypeRef::Kind::Bool: parsed = catherine::basic::toBool(line); break;
+                    case TypeRef::Kind::String:
+                    case TypeRef::Kind::Any:
+                    default:
+                        parsed = line;
+                        break;
+                }
+            } catch (const std::exception& e) {
+                throw RuntimeError(target->loc, e.what());
+            }
+
+            if (auto* id = dynamic_cast<const IdentExpr*>(target.get())) {
+                if (self && id->is_class_field) {
+                    auto fit = self->fields.find(id->name);
+                    if (fit != self->fields.end()) {
+                        fit->second = std::move(parsed);
+                        continue;
+                    }
+                }
+                env->assign(id->name, std::move(parsed));
+            } else if (auto* mem = dynamic_cast<const MemberExpr*>(target.get())) {
+                auto obj = std::get<std::shared_ptr<ObjectVal>>(evalExpr(*mem->object, env, self));
+                obj->fields[mem->member] = std::move(parsed);
+            } else if (auto* idx = dynamic_cast<const IndexExpr*>(target.get())) {
+                auto list = std::get<std::shared_ptr<ListVal>>(evalExpr(*idx->object, env, self));
+                int i = std::get<int>(evalExpr(*idx->index, env, self));
+                if (!list || i < 0 || i >= static_cast<int>(list->items.size())) {
+                    throw RuntimeError(idx->loc, "list index out of bounds: " + std::to_string(i));
+                }
+                list->items[static_cast<size_t>(i)] = std::move(parsed);
+            }
         }
         return;
     }

@@ -47,6 +47,7 @@ private:
     StmtPtr parseFuncDecl(TypeRef ret_type, const std::string& name, const SourceLoc& loc);
     StmtPtr parseVarDecl(TypeRef type, const SourceLoc& loc, bool consume_semicolon = true);
     StmtPtr parseEchoStmt();
+    StmtPtr parseInputStmt();
     StmtPtr parseClearStmt();
     StmtPtr parseClsStmt();
     StmtPtr parseEndStmt();

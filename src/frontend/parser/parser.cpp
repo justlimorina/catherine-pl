@@ -267,6 +267,7 @@ StmtPtr Parser::parseFuncDecl(TypeRef ret_type, const std::string& name, const S
 
 StmtPtr Parser::parseStmt() {
     if (check(TokenKind::KwEcho)) return parseEchoStmt();
+    if (check(TokenKind::KwInput)) return parseInputStmt();
     if (check(TokenKind::KwClear)) return parseClearStmt();
     if (check(TokenKind::KwCls)) return parseClsStmt();
     if (check(TokenKind::KwEnd)) return parseEndStmt();
@@ -351,6 +352,31 @@ StmtPtr Parser::parseEchoStmt() {
 
     stmt->expr = parseExpr();
     expect(TokenKind::Semicolon, "expected ';' after echo statement");
+    return stmt;
+}
+
+StmtPtr Parser::parseInputStmt() {
+    SourceLoc loc = expect(TokenKind::KwInput, "expected 'input'").loc;
+    auto stmt = std::make_unique<InputStmt>();
+    stmt->loc = loc;
+
+    if (check(TokenKind::StringLit) || check(TokenKind::InterpPart)) {
+        stmt->prompt = parseExpr();
+        expect(TokenKind::Comma, "expected ',' between input prompt and variable");
+    }
+
+    do {
+        SourceLoc tloc = peek().loc;
+        ExprPtr target = parseExpr();
+        if (!dynamic_cast<IdentExpr*>(target.get()) &&
+            !dynamic_cast<MemberExpr*>(target.get()) &&
+            !dynamic_cast<IndexExpr*>(target.get())) {
+            throw ParseError(tloc, "invalid input target (expected variable, field, or list element)");
+        }
+        stmt->targets.push_back(std::move(target));
+    } while (match(TokenKind::Comma));
+
+    expect(TokenKind::Semicolon, "expected ';' after input statement");
     return stmt;
 }
 

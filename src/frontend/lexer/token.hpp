@@ -41,6 +41,7 @@ enum class TokenKind {
     KwTrue,
     KwFalse,
     KwEcho,
+    KwInput,
     KwClear,
     KwCls,
     KwEnd,

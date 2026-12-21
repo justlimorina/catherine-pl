@@ -12,19 +12,28 @@ for src in examples/*.rine; do
         continue
     fi
 
+    stdin_file="tests/parity/${base}.stdin"
     interp_out="$TMP_DIR/${base}.interp.out"
     comp_out="$TMP_DIR/${base}.comp.out"
     comp_bin="$TMP_DIR/${base}.bin"
 
     set +e
-    "$BIN" run "$src" > "$interp_out"
+    if [[ -f "$stdin_file" ]]; then
+        "$BIN" run "$src" < "$stdin_file" > "$interp_out"
+    else
+        "$BIN" run "$src" > "$interp_out"
+    fi
     interp_rc=$?
     set -e
 
     "$BIN" build "$src" -o "$comp_bin"
 
     set +e
-    "$comp_bin" > "$comp_out"
+    if [[ -f "$stdin_file" ]]; then
+        "$comp_bin" < "$stdin_file" > "$comp_out"
+    else
+        "$comp_bin" > "$comp_out"
+    fi
     comp_rc=$?
     set -e
 

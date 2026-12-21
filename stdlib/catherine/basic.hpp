@@ -143,6 +143,26 @@ inline bool readBool(const std::string& prompt) {
     return toBool(read(prompt));
 }
 
+inline void input_var(int& v) {
+    v = readInt();
+}
+
+inline void input_var(double& v) {
+    v = readFloat();
+}
+
+inline void input_var(bool& v) {
+    v = readBool();
+}
+
+inline void input_var(std::string& v) {
+    v = read();
+}
+
+inline void input_var(catherine::Any& v) {
+    v = catherine::Any(read());
+}
+
 inline void cath_assert(bool cond) {
     if (!cond) {
         throw std::runtime_error("Assertion failed");

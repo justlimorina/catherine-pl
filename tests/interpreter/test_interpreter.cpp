@@ -226,6 +226,25 @@ int main() {
         echo nums[4];
     )"));
 
+    // 12. input statement (single, multi, prompt, field, list index) + readFloat intact
+    {
+        auto [rc, out] = runCode(R"(
+            lib list;
+            class Box { int v; }
+            Box b;
+            string name;
+            int a, c;
+            bool flag;
+            list<int> xs [0, 9];
+            input "Name: ", name;
+            input a, c, flag, b.v, xs[0];
+            float f = readFloat("F: ");
+            echo "${name}|${a + c}|${flag}|${b.v}|${xs}|${f}";
+        )", "Ed\n4\n6\ntrue\n11\n3\n2.5\n");
+        assert(rc == 0);
+        assert(out == "Name: F: Ed|10|true|11|[3, 9]|2.5\n");
+    }
+
     std::cout << "[PASS] test_interpreter\n";
     return 0;
 }

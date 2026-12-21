@@ -12,6 +12,10 @@ int a;              // Integer, one variable
 int b, c, d;        // Integer, two or more variables
 bool yesno;         // Boolean
 
+/// Input (works alongside read / readInt / readFloat / readBool)
+input "Name: ", name;
+input b, c, d;
+
 /// Library declarations
 lib basic;             // Built-in library (implicitly imported)
 lib list;              // Typed and hybrid lists

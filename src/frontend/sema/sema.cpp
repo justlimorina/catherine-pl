@@ -482,6 +482,31 @@ void SemaContext::checkStmt(Stmt& stmt) {
         }
         return;
     }
+    if (auto* in_stmt = dynamic_cast<InputStmt*>(&stmt)) {
+        if (in_stmt->prompt) {
+            TypeRef pt = checkExpr(*in_stmt->prompt);
+            if (pt.kind != TypeRef::Kind::String) {
+                throw SemaError(in_stmt->prompt->loc, "input prompt must be a string, got " + pt.toString());
+            }
+        }
+        for (auto& target : in_stmt->targets) {
+            if (auto* idx = dynamic_cast<IndexExpr*>(target.get())) {
+                TypeRef ot = checkExpr(*idx->object);
+                if (ot.kind == TypeRef::Kind::String) {
+                    throw SemaError(target->loc, "cannot input into string index (strings are immutable)");
+                }
+            }
+            TypeRef tt = checkExpr(*target);
+            if (tt.kind != TypeRef::Kind::Int &&
+                tt.kind != TypeRef::Kind::Float &&
+                tt.kind != TypeRef::Kind::Bool &&
+                tt.kind != TypeRef::Kind::String &&
+                tt.kind != TypeRef::Kind::Any) {
+                throw SemaError(target->loc, "input does not support target type " + tt.toString());
+            }
+        }
+        return;
+    }
     if (auto* cl = dynamic_cast<ClearStmt*>(&stmt)) {
         if (!hasStdlib("cleaning")) {
             throw SemaError(cl->loc, "'clear' requires 'lib cleaning;'");

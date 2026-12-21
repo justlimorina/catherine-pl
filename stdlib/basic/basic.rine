@@ -1,9 +1,11 @@
 // Standard library: lib basic; (implicitly imported in every program)
 // C++17 runtime header: <catherine/basic.hpp>
 
-// Built-in output:
+// Built-in output & input:
 // echo <expr>;
 // echo -n <expr>;
+// input <var1>, <var2>;
+// input "<prompt>", <var1>, <var2>;
 
 void echoErr(string s);
 void echoErr(any x);

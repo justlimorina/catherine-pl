@@ -324,6 +324,15 @@ void CppCodegen::emitStmt(const Stmt& stmt, std::string& out, bool in_main) {
         out += indent() + fn + "(" + emitExpr(*ec->expr) + ");\n";
         return;
     }
+    if (auto* in_stmt = dynamic_cast<const InputStmt*>(&stmt)) {
+        if (in_stmt->prompt) {
+            out += indent() + "catherine::basic::echo_n(" + emitExpr(*in_stmt->prompt) + ");\n";
+        }
+        for (const auto& target : in_stmt->targets) {
+            out += indent() + "catherine::basic::input_var(" + emitExpr(*target) + ");\n";
+        }
+        return;
+    }
     if (auto* cl = dynamic_cast<const ClearStmt*>(&stmt)) {
         if (cl->clear_all) {
             if (!scope_vars_.empty()) {

@@ -11,7 +11,7 @@ Catherine ships with a **single shared frontend** (`lexer`, `parser`, `ast`, `se
 ## Features (v0.1.0)
 
 - **File extension**: `.rine`
-- **Implicit `lib basic;`**: `echo`, `echo -n`, `read`, and basic type conversions work immediately without an import line (writing `lib basic;` explicitly is also valid).
+- **Implicit `lib basic;`**: `echo`, `echo -n`, `input`, `read`, and basic type conversions work immediately without an import line (writing `lib basic;` explicitly is also valid).
 - **Consistent C++-like syntax**: semicolons `;`, comma-separated parameters `,`, `bool` / `void`, `=` assignment, and `()` on all method/function declarations.
 - **Classes (`public` by default, like C++ `struct`)**: `private:` / `public:` sections, bracket constructor calls `test t1 ["Ed", 23];`, and field/method access control.
 - **String interpolation & conditional pipe**: `"Name: ${name} - Allowed: ${t1.yesno() | "yes", "no"}"`.
@@ -66,6 +66,8 @@ More examples live in [`examples/`](./examples/):
 - [`examples/control_flow.rine`](./examples/control_flow.rine) (imports [`examples/helper_math.rine`](./examples/helper_math.rine))
 - [`examples/stdlib_extra.rine`](./examples/stdlib_extra.rine) (`file`, `time`, `random`, and `assert`)
 - [`examples/hybrid_list_demo.rine`](./examples/hybrid_list_demo.rine) (hybrid `list`, `check(...) == int`, range-`for`, `++`, optional parens)
+- [`examples/input_demo.rine`](./examples/input_demo.rine) (`input a, b;`, `input "Name: ", name;`, and `readFloat`)
+- [`examples/seconddegree.rine`](./examples/seconddegree.rine) (quadratic equation solver)
 
 ---
 
@@ -106,7 +108,7 @@ make clean    # Removes ./build
 
 | Module | Import | Highlights |
 | :--- | :--- | :--- |
-| `basic` | implicit | `echo`, `echo -n`, `echoErr`, `assert`, `check`, `read`, `readInt`, `readFloat`, `readBool`, `toInt`, `toFloat`, `toString`, `toBool` |
+| `basic` | implicit | `echo`, `echo -n`, `echoErr`, `input`, `assert`, `check`, `read`, `readInt`, `readFloat`, `readBool`, `toInt`, `toFloat`, `toString`, `toBool` |
 | `cleaning` | `lib cleaning;` | `clear`, `clear all`, `cls`, `end` |
 | `math` | `lib math;` | `PI`, `E`, `abs`, `min`, `max`, `pow`, `sqrt`, `cbrt`, `hypot`, `floor`, `ceil`, `round`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `toRad`, `toDeg`, `log`, `log10`, `log2`, `exp`, `clamp`, `sign`, `gcd`, `lcm` |
 | `text` | `lib text;` | `len`, `isEmpty`, `contains`, `indexOf`, `lastIndexOf`, `startsWith`, `endsWith`, `charAt`, `upper`, `lower`, `trimStart`, `trimEnd`, `trim`, `replace`, `sub`, `reverse`, `repeat`, `isDigit`, `isAlpha`, `split`, `join` |

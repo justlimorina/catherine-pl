@@ -216,6 +216,11 @@ struct EchoStmt : Stmt {
     ExprPtr expr;
 };
 
+struct InputStmt : Stmt {
+    ExprPtr prompt;               // nullable
+    std::vector<ExprPtr> targets; // IdentExpr, MemberExpr, or IndexExpr
+};
+
 struct ClearStmt : Stmt {
     bool clear_all = false;
     std::vector<std::string> targets;

@@ -1,0 +1,18 @@
+lib list;
+
+string name;
+input "Name: ", name;
+
+int a, b;
+input a, b;
+
+bool ok;
+input ok;
+
+list<int> nums [0, 2];
+input nums[0];
+
+// Existing read* functions remain available too
+float rate = readFloat("Rate: ");
+
+echo "${name}|${a + b}|${ok}|${nums}|${rate}";

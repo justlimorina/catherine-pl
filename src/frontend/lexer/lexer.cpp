@@ -27,6 +27,7 @@ const char* tokenKindName(TokenKind kind) {
         case TokenKind::KwTrue: return "'true'";
         case TokenKind::KwFalse: return "'false'";
         case TokenKind::KwEcho: return "'echo'";
+        case TokenKind::KwInput: return "'input'";
         case TokenKind::KwClear: return "'clear'";
         case TokenKind::KwCls: return "'cls'";
         case TokenKind::KwEnd: return "'end'";
@@ -216,6 +217,7 @@ Token Lexer::lexIdentOrKeyword() {
         {"true", TokenKind::KwTrue},
         {"false", TokenKind::KwFalse},
         {"echo", TokenKind::KwEcho},
+        {"input", TokenKind::KwInput},
         {"clear", TokenKind::KwClear},
         {"cls", TokenKind::KwCls},
         {"end", TokenKind::KwEnd},

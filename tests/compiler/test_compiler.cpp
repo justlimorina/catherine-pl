@@ -127,6 +127,35 @@ int main() {
         fs::remove_all(tmp_dir);
     }
 
+    // 5. input statement emits catherine::basic::input_var and builds cleanly
+    {
+        fs::path tmp_dir = fs::temp_directory_path() / "catherine_compiler_test_input";
+        fs::remove_all(tmp_dir);
+        fs::create_directories(tmp_dir);
+
+        auto prog = cath::parseSource(R"(
+            lib list;
+            string name;
+            int a, b;
+            list<int> xs [0, 1];
+            input "Name: ", name;
+            input a, b, xs[0];
+            echo "${name}:${a + b}:${xs}";
+        )", "input.rine");
+        cath::SemaContext sema;
+        sema.checkProgram(prog);
+        cath::compiler::CppCodegen cg;
+        std::string cpp = cg.generate(prog, sema.importedStdlibs());
+        assert(cpp.find("catherine::basic::input_var(name)") != std::string::npos);
+        assert(cpp.find("catherine::basic::echo_n(") != std::string::npos);
+
+        fs::path bin = tmp_dir / "input_app";
+        auto res = cath::compiler::buildExecutable(prog, sema.importedStdlibs(), {bin.string(), false, ""});
+        assert(res.ok);
+        assert(fs::exists(bin));
+        fs::remove_all(tmp_dir);
+    }
+
     std::cout << "[PASS] test_compiler\n";
     return 0;
 }
