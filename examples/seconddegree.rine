@@ -1,0 +1,34 @@
+lib math;
+
+void solveQuadratic(float a, float b, float c) {
+    if a == 0 {
+        if b == 0 {
+            if c == 0 {
+                echo "Infinite solutions";
+            } else {
+                echo "No solution";
+            }
+        } else {
+            float x = -c / b;
+            echo "Linear root: x = ${x}";
+        }
+        return;
+    }
+
+    float delta = b * b - 4 * a * c;
+    if delta < 0 {
+        echo "No real roots, delta = ${delta}";
+    } else if delta == 0 {
+        float x = -b / (2 * a);
+        echo "Double root: x = ${x}";
+    } else {
+        float x1 = (-b + sqrt(delta)) / (2 * a);
+        float x2 = (-b - sqrt(delta)) / (2 * a);
+        echo "Two roots: x1 = ${x1}, x2 = ${x2}";
+    }
+}
+
+float a = readFloat("a = ");
+float b = readFloat("b = ");
+float c = readFloat("c = ");
+solveQuadratic(a, b, c);
