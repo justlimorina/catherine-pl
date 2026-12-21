@@ -1,0 +1,6 @@
+// Standard library: lib random;
+// C++17 runtime header: <catherine/random.hpp>
+
+void seed(int s);
+int randInt(int lo, int hi);
+float randFloat();

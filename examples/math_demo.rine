@@ -1,0 +1,23 @@
+lib math;
+
+float r = 3.0;
+echo "PI: ${PI}";
+echo "Area: ${PI * pow(r, 2.0)}";
+echo "abs(-7): ${abs(-7)}";
+echo "abs(-2.5): ${abs(-2.5)}";
+echo "min(4, 9): ${min(4, 9)}";
+echo "max(4, 9): ${max(4, 9)}";
+echo "sqrt(16): ${sqrt(16)}";
+echo "cbrt(27): ${cbrt(27)}";
+echo "hypot(3, 4): ${hypot(3, 4)}";
+echo "floor(3.9): ${floor(3.9)}";
+echo "ceil(3.1): ${ceil(3.1)}";
+echo "round(3.6): ${round(3.6)}";
+echo "sin(0): ${sin(0)}";
+echo "cos(0): ${cos(0)}";
+echo "toRad(180): ${round(toRad(180) * 100)}";
+echo "log10(100): ${log10(100)}";
+echo "clamp(15, 0, 10): ${clamp(15, 0, 10)}";
+echo "sign(-4): ${sign(-4)}";
+echo "gcd(12, 18): ${gcd(12, 18)}";
+echo "lcm(4, 6): ${lcm(4, 6)}";

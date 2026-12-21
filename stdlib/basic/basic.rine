@@ -1,0 +1,28 @@
+// Standard library: lib basic; (implicitly imported in every program)
+// C++17 runtime header: <catherine/basic.hpp>
+
+// Built-in output:
+// echo <expr>;
+// echo -n <expr>;
+
+void echoErr(string s);
+void assert(bool cond);
+void assert(bool cond, string msg);
+
+string read();
+string read(string prompt);
+int readInt();
+int readInt(string prompt);
+float readFloat();
+float readFloat(string prompt);
+bool readBool();
+bool readBool(string prompt);
+
+int toInt(string s);
+int toInt(float x);
+float toFloat(string s);
+float toFloat(int x);
+string toString(int x);
+string toString(float x);
+string toString(bool b);
+bool toBool(string s);

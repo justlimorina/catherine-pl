@@ -1,0 +1,6 @@
+// Standard library: lib time;
+// C++17 runtime header: <catherine/time.hpp>
+
+void sleep(int ms);
+int nowMs();
+int nowSec();

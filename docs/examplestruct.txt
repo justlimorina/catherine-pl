@@ -1,0 +1,37 @@
+lib basic;
+lib cleaning; // For clearing variables' values, screen, etc.
+
+// Class setup ('public' by default, like struct in C++)
+class test {
+    private:
+        string name;
+        int age;
+    public:
+        test(string n, int g) {
+            name = n;
+            age = g;
+        }
+        void print() {
+            echo "Name: ${name} - Age: ${age}";
+        }
+        bool yesno() {
+            return age >= 21;
+        }
+}
+
+// Object creation
+test t1 ["Ed", 23];
+test t2 ["Dev", 23];
+
+// Main program
+echo "Hello World";
+
+t1.print();
+echo "Allowing drinking: ${t1.yesno() | "yes", "no"}";
+t2.print();
+echo "Allowing drinking: ${t2.yesno() | "yes", "no"}";
+
+clear t1, t2;    // Clear selected variables' values
+clear all;       // Clear ALL variables' values (not recommended)
+cls;             // Clear terminal screen (does not affect variables)
+end;             // Immediately stop the program

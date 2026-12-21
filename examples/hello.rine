@@ -1,0 +1,6 @@
+// Implicit lib basic; — no import needed!
+echo "Hello World";
+echo 3;
+echo 3 + 3;
+echo -n "Hi, ";
+echo "Catherine!";

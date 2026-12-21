@@ -1,0 +1,24 @@
+// Draft standard library: lib list;
+// Purpose: Simple typed dynamic list operations for beginners
+// C++ mapping: <vector>, <algorithm>
+
+class list<T> {
+    public:
+        list();                         // Create an empty list
+        int len();                      // Number of elements
+        bool isEmpty();                 // True if list has 0 elements
+        void push(T item);              // Append item to the end
+        T pop();                        // Remove and return the last item
+        T get(int index);               // Read item at index
+        void set(int index, T item);    // Replace item at index
+        bool contains(T item);          // True if item exists in list
+        void removeAt(int index);       // Remove item at index
+        void clear();                   // Remove all items from this list
+}
+
+/// Example usage
+// lib list;
+// list<int> nums;
+// nums.push(10);
+// nums.push(20);
+// echo "Count: ${nums.len()}";

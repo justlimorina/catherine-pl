@@ -1,0 +1,12 @@
+// Standard library: lib cleaning;
+// C++17 runtime header: <catherine/cleaning.hpp>
+
+// Built-in statements:
+// clear <var1>, <var2>;
+// clear all;
+// cls;   (or cls();)
+// end;   (or end(); / end(int code);)
+
+void cls();
+void end();
+void end(int code);

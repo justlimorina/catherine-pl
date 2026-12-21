@@ -1,0 +1,26 @@
+// Standard library: lib text;
+// C++17 runtime header: <catherine/text.hpp>
+
+int len(string s);
+bool isEmpty(string s);
+bool contains(string s, string part);
+int indexOf(string s, string part);
+int lastIndexOf(string s, string part);
+bool startsWith(string s, string pre);
+bool endsWith(string s, string suf);
+string charAt(string s, int index);
+
+string upper(string s);
+string lower(string s);
+string trimStart(string s);
+string trimEnd(string s);
+string trim(string s);
+string replace(string s, string oldVal, string newVal);
+string sub(string s, int start, int length);
+string reverse(string s);
+string repeat(string s, int count);
+bool isDigit(string s);
+bool isAlpha(string s);
+
+list<string> split(string s, string sep);
+string join(list<string> items, string sep);

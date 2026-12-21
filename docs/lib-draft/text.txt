@@ -1,0 +1,25 @@
+// Draft standard library: lib text;
+// Purpose: Common string inspection and manipulation helpers
+// C++ mapping: <string>, <cctype>
+
+/// Inspection
+int len(string s);                      // Number of characters
+bool contains(string s, string part);   // True if part appears inside s
+bool startsWith(string s, string pre);  // True if s starts with pre
+bool endsWith(string s, string suf);    // True if s ends with suf
+
+/// Transformation
+string upper(string s);                 // Convert to uppercase
+string lower(string s);                 // Convert to lowercase
+string trim(string s);                  // Remove leading/trailing whitespace
+string replace(string s, string oldVal, string newVal);
+string sub(string s, int start, int length);
+
+/// Splitting
+list<string> split(string s, string sep);
+
+/// Example usage
+// lib basic;
+// lib text;
+// string raw = "  Catherine  ";
+// echo upper(trim(raw));

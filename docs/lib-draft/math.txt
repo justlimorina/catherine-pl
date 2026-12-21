@@ -1,0 +1,30 @@
+// Draft standard library: lib math;
+// Purpose: Common constants and numeric helpers for beginners
+// C++ mapping: <cmath>, <algorithm>
+
+/// Constants
+float PI = 3.14159265;
+float E = 2.71828182;
+
+/// Basic numeric helpers
+int abs(int x);               // Absolute value (integer)
+float abs(float x);           // Absolute value (float)
+int min(int a, int b);        // Smaller of two integers
+float min(float a, float b);  // Smaller of two floats
+int max(int a, int b);        // Larger of two integers
+float max(float a, float b);  // Larger of two floats
+
+/// Powers and roots
+float pow(float base, float exp);
+float sqrt(float x);
+
+/// Rounding
+int floor(float x);           // Round down to nearest integer
+int ceil(float x);            // Round up to nearest integer
+int round(float x);           // Round to nearest integer
+
+/// Example usage
+// lib basic;
+// lib math;
+// float r = 3.0;
+// echo "Area: ${PI * pow(r, 2.0)}";

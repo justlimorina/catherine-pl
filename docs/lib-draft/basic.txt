@@ -1,0 +1,27 @@
+// Draft standard library: lib basic;
+// Purpose: Core input/output and basic type conversions
+// C++ mapping: <iostream>, <string>
+
+/// Output (built-in)
+// echo <value>;              // Print value followed by newline
+// echo -n <value>;           // Print value without trailing newline
+
+/// Input
+string read();                // Read a full line from stdin
+string read(string prompt);   // Print prompt without newline, then read a line
+
+/// Basic type conversions
+int toInt(string s);          // Parse integer from string
+int toInt(float x);           // Truncate float to int
+float toFloat(string s);      // Parse float from string
+float toFloat(int x);         // Convert int to float
+string toString(int x);       // Convert int to string
+string toString(float x);     // Convert float to string
+string toString(bool b);      // Convert bool to "true" / "false"
+bool toBool(string s);        // Parse "true" / "false" (or "1" / "0")
+
+/// Example usage
+// lib basic;
+// string user = read("Your name: ");
+// int age = toInt(read("Your age: "));
+// echo "Hello, ${user}! Next year you will be ${age + 1}.";

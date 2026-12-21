@@ -1,0 +1,43 @@
+// Standard library: lib math;
+// C++17 runtime header: <catherine/math.hpp>
+
+float PI = 3.14159265;
+float E = 2.71828182;
+
+int abs(int x);
+float abs(float x);
+int min(int a, int b);
+float min(float a, float b);
+int max(int a, int b);
+float max(float a, float b);
+
+float pow(float base, float exp);
+float sqrt(float x);
+float cbrt(float x);
+float hypot(float a, float b);
+
+int floor(float x);
+int ceil(float x);
+int round(float x);
+
+float sin(float x);
+float cos(float x);
+float tan(float x);
+float asin(float x);
+float acos(float x);
+float atan(float x);
+float atan2(float y, float x);
+float toRad(float deg);
+float toDeg(float rad);
+
+float log(float x);
+float log10(float x);
+float log2(float x);
+float exp(float x);
+
+int clamp(int val, int lo, int hi);
+float clamp(float val, float lo, float hi);
+int sign(int x);
+int sign(float x);
+int gcd(int a, int b);
+int lcm(int a, int b);

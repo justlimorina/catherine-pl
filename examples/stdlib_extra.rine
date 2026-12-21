@@ -1,0 +1,26 @@
+lib file;
+lib time;
+lib random;
+
+// Deterministic random test (same output across interpreter & compiler)
+seed(42);
+int r1 = randInt(1, 100);
+int r2 = randInt(1, 100);
+echo "rand: ${r1}, ${r2}";
+assert(r1 >= 1 && r1 <= 100, "r1 out of range");
+assert(randFloat() >= 0.0, "randFloat negative");
+
+// File I/O round-trip
+string path = "/tmp/catherine_demo_io.txt";
+writeFile(path, "hello");
+appendFile(path, " world");
+echo "exists before delete: ${fileExists(path)}";
+echo "content: ${readFile(path)}";
+bool deleted = deleteFile(path);
+echo "deleted: ${deleted}";
+echo "exists after delete: ${fileExists(path)}";
+
+// Time helpers
+sleep(5);
+echo "nowMs >= 0: ${nowMs() >= 0}";
+echo "nowSec > 0: ${nowSec() > 0}";

@@ -1,0 +1,40 @@
+// Initial basic code for Catherine programming language
+
+/// Print strings, numbers, and basic math expressions
+echo "Hello World";
+echo 3;
+echo 3 + 3;
+echo -n "Hello, ${name}!"; // Print without trailing newline
+
+/// Variable declarations (string, int, bool, float, ...)
+string name;
+int a;              // Integer, one variable
+int b, c, d;        // Integer, two or more variables
+bool yesno;         // Boolean
+
+/// Library declarations
+lib basic;             // Built-in library
+lib "seconddegree";    // User library
+
+/// Class setup ('public' by default, like struct in C++)
+class test {
+    private:
+        string name;
+        int age;
+    public:
+        test(string n, int g) {
+            name = n;
+            age = g;
+        }
+        void print() {
+            echo "Name: ${name} - Age: ${age}";
+        }
+}
+
+class check {
+    string name;
+    int age;
+    void print() {
+        echo "Name: ${name} - Age: ${age}";
+    }
+}

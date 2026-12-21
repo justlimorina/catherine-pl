@@ -1,0 +1,46 @@
+lib text;
+lib list;
+
+string raw = "  Catherine PL  ";
+string clean = trim(raw);
+echo "len: ${len(clean)}";
+echo "isEmpty: ${isEmpty(clean)}";
+echo "upper: ${upper(clean)}";
+echo "lower: ${lower(clean)}";
+echo "contains: ${contains(clean, "Cath")}";
+echo "indexOf e: ${indexOf(clean, "e")}";
+echo "lastIndexOf e: ${lastIndexOf(clean, "e")}";
+echo "charAt 0: ${charAt(clean, 0)}";
+echo "startsWith: ${startsWith(clean, "Cat")}";
+echo "endsWith: ${endsWith(clean, "PL")}";
+echo "replace: ${replace(clean, "PL", "Lang")}";
+echo "sub: ${sub(clean, 0, 9)}";
+echo "reverse: ${reverse("abc")}";
+echo "repeat: ${repeat("ha", 3)}";
+echo "isDigit 123: ${isDigit("123")}";
+echo "isAlpha Cat: ${isAlpha("Cat")}";
+
+list<string> parts = split("red,green,blue", ",");
+echo "parts count: ${parts.len()}";
+echo "part 1: ${parts.get(1)}";
+echo "joined: ${join(parts, " | ")}";
+
+list<int> nums;
+echo "empty: ${nums.isEmpty()}";
+nums.push(30);
+nums.push(10);
+nums.push(20);
+nums.insert(1, 25);
+nums.sort();
+echo "sorted first: ${nums.first()}, last: ${nums.last()}";
+echo "indexOf 25: ${nums.indexOf(25)}";
+nums.reverse();
+echo "rev first: ${nums.first()}";
+list<int> mid = nums.slice(1, 2);
+echo "slice len: ${mid.len()}, get 0: ${mid.get(0)}";
+echo "removed 25: ${nums.remove(25)}";
+echo "popped: ${nums.pop()}";
+nums.removeAt(0);
+echo "remaining len: ${nums.len()}";
+nums.clear();
+echo "after clear empty: ${nums.isEmpty()}";

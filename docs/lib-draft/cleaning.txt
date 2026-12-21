@@ -1,0 +1,23 @@
+// Draft standard library: lib cleaning;
+// Purpose: Variable reset, terminal clear, and immediate exit
+// Note: Variable cleanup and screen cleanup are intentionally separate.
+
+/// Variable cleanup
+// clear <var1>, <var2>;      // Reset selected variables to default values
+// clear all;                 // Reset ALL variables in scope (not recommended)
+
+/// Terminal cleanup
+void cls();                   // Clear terminal screen (does not affect variables)
+
+/// Program termination
+void end();                   // Immediately stop the program with exit code 0
+void end(int code);           // Immediately stop the program with custom exit code
+
+/// Example usage
+// lib basic;
+// lib cleaning;
+// int score = 100;
+// clear score;
+// cls;
+// echo "Restarted cleanly.";
+// end;

@@ -1,0 +1,8 @@
+// Standard library: lib file;
+// C++17 runtime header: <catherine/file.hpp>
+
+string readFile(string path);
+void writeFile(string path, string content);
+void appendFile(string path, string content);
+bool fileExists(string path);
+bool deleteFile(string path);

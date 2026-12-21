@@ -1,0 +1,33 @@
+lib basic;
+lib cleaning;
+
+class test {
+    private:
+        string name;
+        int age;
+    public:
+        test(string n, int g) {
+            name = n;
+            age = g;
+        }
+        void print() {
+            echo "Name: ${name} - Age: ${age}";
+        }
+        bool yesno() {
+            return age >= 21;
+        }
+}
+
+test t1 ["Ed", 23];
+test t2 ["Dev", 19];
+
+echo "Hello World";
+t1.print();
+echo "Allowing drinking: ${t1.yesno() | "yes", "no"}";
+t2.print();
+echo "Allowing drinking: ${t2.yesno() | "yes", "no"}";
+
+clear t1, t2;
+t1.print();
+clear all;
+end;
