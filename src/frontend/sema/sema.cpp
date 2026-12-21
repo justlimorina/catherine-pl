@@ -29,21 +29,26 @@ void SemaContext::registerBuiltinBasic() {
     add("echoErr", TypeRef::makeVoid(), {TypeRef::makeInt()});
     add("echoErr", TypeRef::makeVoid(), {TypeRef::makeFloat()});
     add("echoErr", TypeRef::makeVoid(), {TypeRef::makeBool()});
+    add("echoErr", TypeRef::makeVoid(), {TypeRef::makeAny()});
 
     add("assert", TypeRef::makeVoid(), {TypeRef::makeBool()}, "cath_assert");
     add("assert", TypeRef::makeVoid(), {TypeRef::makeBool(), TypeRef::makeString()}, "cath_assert");
 
     add("toInt", TypeRef::makeInt(), {TypeRef::makeString()});
     add("toInt", TypeRef::makeInt(), {TypeRef::makeFloat()});
+    add("toInt", TypeRef::makeInt(), {TypeRef::makeAny()});
 
     add("toFloat", TypeRef::makeFloat(), {TypeRef::makeString()});
     add("toFloat", TypeRef::makeFloat(), {TypeRef::makeInt()});
+    add("toFloat", TypeRef::makeFloat(), {TypeRef::makeAny()});
 
     add("toString", TypeRef::makeString(), {TypeRef::makeInt()});
     add("toString", TypeRef::makeString(), {TypeRef::makeFloat()});
     add("toString", TypeRef::makeString(), {TypeRef::makeBool()});
+    add("toString", TypeRef::makeString(), {TypeRef::makeAny()});
 
     add("toBool", TypeRef::makeBool(), {TypeRef::makeString()});
+    add("toBool", TypeRef::makeBool(), {TypeRef::makeAny()});
 }
 
 void SemaContext::registerBuiltinCleaning() {
@@ -251,6 +256,9 @@ void SemaContext::validateType(const TypeRef& type, const SourceLoc& loc, bool a
         validateType(*type.elem_type, loc, false);
         return;
     }
+    if (type.kind == TypeRef::Kind::Any) {
+        return;
+    }
     if (type.kind == TypeRef::Kind::Class) {
         if (!classes_.count(type.name)) {
             throw SemaError(loc, "unknown type '" + type.name + "'");
@@ -264,6 +272,13 @@ bool SemaContext::isAssignable(const TypeRef& target, const TypeRef& value) cons
     }
     if (target.kind == TypeRef::Kind::Float && value.kind == TypeRef::Kind::Int) {
         return true;
+    }
+    if (target.kind == TypeRef::Kind::Any) {
+        return value.kind == TypeRef::Kind::Int ||
+               value.kind == TypeRef::Kind::Float ||
+               value.kind == TypeRef::Kind::Bool ||
+               value.kind == TypeRef::Kind::String ||
+               value.kind == TypeRef::Kind::Any;
     }
     return false;
 }
@@ -575,6 +590,23 @@ void SemaContext::checkStmt(Stmt& stmt) {
         popScope();
         return;
     }
+    if (auto* fe = dynamic_cast<ForEachStmt*>(&stmt)) {
+        validateType(fe->elem_type, fe->loc, false);
+        TypeRef it_type = checkExpr(*fe->iterable);
+        if (it_type.kind != TypeRef::Kind::List || !it_type.elem_type) {
+            throw SemaError(fe->loc, "range-for requires a list iterable, got " + it_type.toString());
+        }
+        if (!isAssignable(fe->elem_type, *it_type.elem_type)) {
+            throw SemaError(fe->loc, "cannot iterate list<" + it_type.elem_type->toString() + "> as " + fe->elem_type.toString());
+        }
+        pushScope();
+        defineVar(fe->var_name, fe->elem_type, fe->var_loc);
+        ++loop_depth_;
+        checkBlock(*fe->body, false);
+        --loop_depth_;
+        popScope();
+        return;
+    }
     if (auto* es = dynamic_cast<ExprStmt*>(&stmt)) {
         checkExpr(*es->expr);
         return;
@@ -666,25 +698,45 @@ void SemaContext::checkVarDecl(VarDeclStmt& decl) {
     validateType(decl.type, decl.loc, false);
     for (auto& d : decl.decls) {
         if (d.has_ctor_args) {
-            if (decl.type.kind != TypeRef::Kind::Class) {
-                throw SemaError(d.loc, "bracket constructor syntax '[...]' can only be used with class types");
-            }
-            const auto& info = classes_[decl.type.name];
-            std::vector<TypeRef> arg_types;
-            for (auto& arg : d.ctor_args) {
-                arg_types.push_back(checkExpr(*arg));
-            }
-            if (info.ctors.empty()) {
-                if (!arg_types.empty()) {
-                    throw SemaError(d.loc, "class '" + decl.type.name + "' has no constructor taking arguments");
+            if (decl.type.kind == TypeRef::Kind::List) {
+                const TypeRef& elem = *decl.type.elem_type;
+                for (auto& arg : d.ctor_args) {
+                    TypeRef at = checkExpr(*arg);
+                    if (!isAssignable(elem, at)) {
+                        throw SemaError(arg->loc, "cannot initialize list<" + elem.toString() + "> element with " + at.toString());
+                    }
+                }
+            } else if (decl.type.kind == TypeRef::Kind::Class) {
+                const auto& info = classes_[decl.type.name];
+                std::vector<TypeRef> arg_types;
+                for (auto& arg : d.ctor_args) {
+                    arg_types.push_back(checkExpr(*arg));
+                }
+                if (info.ctors.empty()) {
+                    if (!arg_types.empty()) {
+                        throw SemaError(d.loc, "class '" + decl.type.name + "' has no constructor taking arguments");
+                    }
+                } else {
+                    resolveOverload(info.ctors, arg_types, decl.type.name, d.loc, true, decl.type.name);
                 }
             } else {
-                resolveOverload(info.ctors, arg_types, decl.type.name, d.loc, true, decl.type.name);
+                throw SemaError(d.loc, "bracket constructor syntax '[...]' can only be used with class or list types");
             }
         } else if (d.init_expr) {
-            TypeRef vt = checkExpr(*d.init_expr);
-            if (!isAssignable(decl.type, vt)) {
-                throw SemaError(d.loc, "cannot initialize variable '" + d.name + "' of type " + decl.type.toString() + " with " + vt.toString());
+            if (auto* lit = dynamic_cast<ListLitExpr*>(d.init_expr.get()); lit && decl.type.kind == TypeRef::Kind::List) {
+                lit->elem_type = *decl.type.elem_type;
+                for (auto& el : lit->elements) {
+                    TypeRef et = checkExpr(*el);
+                    if (!isAssignable(lit->elem_type, et)) {
+                        throw SemaError(el->loc, "cannot initialize list<" + lit->elem_type.toString() + "> element with " + et.toString());
+                    }
+                }
+                lit->inferred_type = decl.type;
+            } else {
+                TypeRef vt = checkExpr(*d.init_expr);
+                if (!isAssignable(decl.type, vt)) {
+                    throw SemaError(d.loc, "cannot initialize variable '" + d.name + "' of type " + decl.type.toString() + " with " + vt.toString());
+                }
             }
         }
         defineVar(d.name, decl.type, d.loc);
@@ -739,7 +791,73 @@ TypeRef SemaContext::checkExpr(Expr& expr) {
         }
         return expr.inferred_type;
     }
+    if (auto* tl = dynamic_cast<TypeLitExpr*>(&expr)) {
+        validateType(tl->type, tl->loc, true);
+        expr.inferred_type = TypeRef::makeString();
+        return expr.inferred_type;
+    }
+    if (auto* list_lit = dynamic_cast<ListLitExpr*>(&expr)) {
+        if (!hasStdlib("list")) {
+            throw SemaError(list_lit->loc, "list literal requires 'lib list;'");
+        }
+        TypeRef inferred = TypeRef::makeUnknown();
+        for (auto& el : list_lit->elements) {
+            TypeRef et = checkExpr(*el);
+            if (et.isVoid()) {
+                throw SemaError(el->loc, "list element cannot be void");
+            }
+            if (inferred.isUnknown()) {
+                inferred = et;
+            } else if (!inferred.equals(et)) {
+                if (inferred.isNumeric() && et.isNumeric()) {
+                    inferred = TypeRef::makeFloat();
+                } else {
+                    inferred = TypeRef::makeAny();
+                }
+            }
+        }
+        if (inferred.isUnknown()) {
+            inferred = TypeRef::makeAny();
+        }
+        list_lit->elem_type = inferred;
+        expr.inferred_type = TypeRef::makeList(inferred);
+        return expr.inferred_type;
+    }
+    if (auto* idx = dynamic_cast<IndexExpr*>(&expr)) {
+        TypeRef ot = checkExpr(*idx->object);
+        TypeRef it = checkExpr(*idx->index);
+        if (it.kind != TypeRef::Kind::Int) {
+            throw SemaError(idx->loc, "index expression must be int, got " + it.toString());
+        }
+        if (ot.kind == TypeRef::Kind::List && ot.elem_type) {
+            expr.inferred_type = *ot.elem_type;
+            return expr.inferred_type;
+        }
+        if (ot.kind == TypeRef::Kind::String) {
+            expr.inferred_type = TypeRef::makeString();
+            return expr.inferred_type;
+        }
+        throw SemaError(idx->loc, "cannot index into type " + ot.toString());
+    }
+    if (auto* up = dynamic_cast<UpdateExpr*>(&expr)) {
+        if (auto* idx = dynamic_cast<IndexExpr*>(up->target.get())) {
+            TypeRef ot = checkExpr(*idx->object);
+            if (ot.kind == TypeRef::Kind::String) {
+                throw SemaError(up->loc, "cannot apply '" + up->op + "' to immutable string character");
+            }
+        }
+        TypeRef tt = checkExpr(*up->target);
+        if (!tt.isNumeric()) {
+            throw SemaError(up->loc, "operator '" + up->op + "' requires numeric operand, got " + tt.toString());
+        }
+        expr.inferred_type = tt;
+        return tt;
+    }
     if (auto* id = dynamic_cast<IdentExpr*>(&expr)) {
+        if (id->is_type_literal) {
+            expr.inferred_type = TypeRef::makeString();
+            return expr.inferred_type;
+        }
         TypeRef t;
         if (lookupVar(id->name, t)) {
             if (!current_class_.empty() && classes_[current_class_].fields.count(id->name)) {
@@ -775,6 +893,27 @@ TypeRef SemaContext::checkExpr(Expr& expr) {
         throw SemaError(un->loc, "unknown unary operator '" + un->op + "'");
     }
     if (auto* bin = dynamic_cast<BinaryExpr*>(&expr)) {
+        if (bin->op == "==" || bin->op == "!=") {
+            // Allow `check(x) == ClassName` / `ClassName == check(x)` type literals.
+            auto isCheckCall = [](const Expr* e) {
+                auto* c = dynamic_cast<const CallExpr*>(e);
+                return c && c->callee_name == "check" && c->args.size() == 1;
+            };
+            auto tryMarkClassTypeLit = [&](Expr* e) {
+                auto* id = dynamic_cast<IdentExpr*>(e);
+                if (!id) return;
+                TypeRef tmp;
+                if (!lookupVar(id->name, tmp) && classes_.count(id->name)) {
+                    id->is_type_literal = true;
+                    id->inferred_type = TypeRef::makeString();
+                }
+            };
+            if (isCheckCall(bin->left.get())) {
+                tryMarkClassTypeLit(bin->right.get());
+            } else if (isCheckCall(bin->right.get())) {
+                tryMarkClassTypeLit(bin->left.get());
+            }
+        }
         TypeRef lt = checkExpr(*bin->left);
         TypeRef rt = checkExpr(*bin->right);
         if (bin->op == "+") {
@@ -828,6 +967,12 @@ TypeRef SemaContext::checkExpr(Expr& expr) {
         throw SemaError(bin->loc, "unknown binary operator '" + bin->op + "'");
     }
     if (auto* as = dynamic_cast<AssignExpr*>(&expr)) {
+        if (auto* idx = dynamic_cast<IndexExpr*>(as->target.get())) {
+            TypeRef ot = checkExpr(*idx->object);
+            if (ot.kind == TypeRef::Kind::String) {
+                throw SemaError(as->loc, "cannot assign to string index (strings are immutable)");
+            }
+        }
         TypeRef tt = checkExpr(*as->target);
         TypeRef vt = checkExpr(*as->value);
         if (as->op == "=") {
@@ -880,6 +1025,49 @@ TypeRef SemaContext::checkExpr(Expr& expr) {
 }
 
 TypeRef SemaContext::checkCall(CallExpr& call) {
+    // Special-case `check(expr)` and `check(expr, type)` for runtime type inspection.
+    if (call.callee_name == "check" && !functions_.count("check") &&
+        (current_class_.empty() || !classes_[current_class_].methods.count("check"))) {
+        if (call.args.size() == 1) {
+            TypeRef vt = checkExpr(*call.args[0]);
+            if (vt.isVoid()) {
+                throw SemaError(call.loc, "cannot check type of a void expression");
+            }
+            call.resolved_stdlib_module = "basic";
+            call.resolved_cpp_name = "type_name";
+            call.inferred_type = TypeRef::makeString();
+            return call.inferred_type;
+        }
+        if (call.args.size() == 2) {
+            TypeRef vt = checkExpr(*call.args[0]);
+            if (vt.isVoid()) {
+                throw SemaError(call.loc, "cannot check type of a void expression");
+            }
+            if (auto* id = dynamic_cast<IdentExpr*>(call.args[1].get())) {
+                TypeRef tmp;
+                if (!lookupVar(id->name, tmp) && classes_.count(id->name)) {
+                    id->is_type_literal = true;
+                    id->inferred_type = TypeRef::makeString();
+                } else {
+                    TypeRef tt = checkExpr(*call.args[1]);
+                    if (tt.kind != TypeRef::Kind::String) {
+                        throw SemaError(call.args[1]->loc, "second argument to check() must be a type or string");
+                    }
+                }
+            } else {
+                TypeRef tt = checkExpr(*call.args[1]);
+                if (tt.kind != TypeRef::Kind::String) {
+                    throw SemaError(call.args[1]->loc, "second argument to check() must be a type or string");
+                }
+            }
+            call.resolved_stdlib_module = "basic";
+            call.resolved_cpp_name = "check_type";
+            call.inferred_type = TypeRef::makeBool();
+            return call.inferred_type;
+        }
+        throw SemaError(call.loc, "check() expects 1 or 2 arguments, got " + std::to_string(call.args.size()));
+    }
+
     std::vector<TypeRef> arg_types;
     for (auto& arg : call.args) {
         arg_types.push_back(checkExpr(*arg));

@@ -16,8 +16,8 @@ Catherine ships with a **single shared frontend** (`lexer`, `parser`, `ast`, `se
 - **Classes (`public` by default, like C++ `struct`)**: `private:` / `public:` sections, bracket constructor calls `test t1 ["Ed", 23];`, and field/method access control.
 - **String interpolation & conditional pipe**: `"Name: ${name} - Allowed: ${t1.yesno() | "yes", "no"}"`.
 - **Function & method overloading**: resolved in `sema` by arity and parameter types (with `int -> float` promotion).
-- **Control flow & assignment ergonomics**: `if` / `else if` / `else`, `while`, `for`, `break;`, `continue;`, and compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`).
-- **Typed lists**: `list<T>` (e.g. `list<int>`, `list<string>`), backed by `catherine::List<T>` (`std::vector<T>`).
+- **Control flow & assignment ergonomics**: `if` / `else if` / `else`, `while`, `for`, and range-based `for` (`for int x : nums { ... }`) all accept **optional parentheses**; plus `break;`, `continue;`, `++`/`--`, and compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`).
+- **Typed & hybrid lists**: `list<int> nums [10, 20, 30];` (static `std::vector<T>`) and `list mixed [10, 20, "Eva", 90];` (dynamic `catherine::Any`), with `= [...]` list literals, `nums[i]` indexing, `echo nums;` printing, and `check(nums[i]) == int` / `check(nums[i], string)` runtime type checks.
 - **Safe variable/screen cleanup (`lib cleaning;`)**:
   - `clear x, y;` resets selected variables to default values.
   - `clear all;` resets only variables in the current scope.
@@ -65,6 +65,7 @@ More examples live in [`examples/`](./examples/):
 - [`examples/text_list_demo.rine`](./examples/text_list_demo.rine)
 - [`examples/control_flow.rine`](./examples/control_flow.rine) (imports [`examples/helper_math.rine`](./examples/helper_math.rine))
 - [`examples/stdlib_extra.rine`](./examples/stdlib_extra.rine) (`file`, `time`, `random`, and `assert`)
+- [`examples/hybrid_list_demo.rine`](./examples/hybrid_list_demo.rine) (hybrid `list`, `check(...) == int`, range-`for`, `++`, optional parens)
 
 ---
 
@@ -105,7 +106,7 @@ make clean    # Removes ./build
 
 | Module | Import | Highlights |
 | :--- | :--- | :--- |
-| `basic` | implicit | `echo`, `echo -n`, `echoErr`, `assert`, `read`, `readInt`, `readFloat`, `readBool`, `toInt`, `toFloat`, `toString`, `toBool` |
+| `basic` | implicit | `echo`, `echo -n`, `echoErr`, `assert`, `check`, `read`, `readInt`, `readFloat`, `readBool`, `toInt`, `toFloat`, `toString`, `toBool` |
 | `cleaning` | `lib cleaning;` | `clear`, `clear all`, `cls`, `end` |
 | `math` | `lib math;` | `PI`, `E`, `abs`, `min`, `max`, `pow`, `sqrt`, `cbrt`, `hypot`, `floor`, `ceil`, `round`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `toRad`, `toDeg`, `log`, `log10`, `log2`, `exp`, `clamp`, `sign`, `gcd`, `lcm` |
 | `text` | `lib text;` | `len`, `isEmpty`, `contains`, `indexOf`, `lastIndexOf`, `startsWith`, `endsWith`, `charAt`, `upper`, `lower`, `trimStart`, `trimEnd`, `trim`, `replace`, `sub`, `reverse`, `repeat`, `isDigit`, `isAlpha`, `split`, `join` |

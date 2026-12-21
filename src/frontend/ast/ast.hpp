@@ -17,6 +17,7 @@ struct TypeRef {
         String,
         Void,
         List,
+        Any,
         Class,
     };
 
@@ -29,6 +30,7 @@ struct TypeRef {
     static TypeRef makeBool() { return {Kind::Bool, "bool", nullptr}; }
     static TypeRef makeString() { return {Kind::String, "string", nullptr}; }
     static TypeRef makeVoid() { return {Kind::Void, "void", nullptr}; }
+    static TypeRef makeAny() { return {Kind::Any, "any", nullptr}; }
     static TypeRef makeUnknown() { return {Kind::Unknown, "", nullptr}; }
     static TypeRef makeClass(std::string cname) { return {Kind::Class, std::move(cname), nullptr}; }
     static TypeRef makeList(TypeRef elem) {
@@ -58,6 +60,7 @@ struct TypeRef {
             case Kind::Bool: return "bool";
             case Kind::String: return "string";
             case Kind::Void: return "void";
+            case Kind::Any: return "any";
             case Kind::List: return "list<" + (elem_type ? elem_type->toString() : "?") + ">";
             case Kind::Class: return name;
             case Kind::Unknown: return "<unknown>";
@@ -121,6 +124,27 @@ struct IdentExpr : Expr {
     // Filled by sema
     std::string resolved_stdlib_module; // e.g. "math" for PI/E
     bool is_class_field = false;
+    bool is_type_literal = false;       // e.g. `Person` in `check(x) == Person`
+};
+
+struct TypeLitExpr : Expr {
+    TypeRef type;
+};
+
+struct ListLitExpr : Expr {
+    std::vector<ExprPtr> elements;
+    TypeRef elem_type = TypeRef::makeUnknown(); // filled by sema
+};
+
+struct IndexExpr : Expr {
+    ExprPtr object;
+    ExprPtr index;
+};
+
+struct UpdateExpr : Expr {
+    std::string op; // "++" or "--"
+    bool is_prefix = false;
+    ExprPtr target;
 };
 
 struct UnaryExpr : Expr {
@@ -230,6 +254,14 @@ struct ForStmt : Stmt {
     StmtPtr init; // VarDeclStmt or ExprStmt or nullptr
     ExprPtr cond; // nullable
     ExprPtr step; // nullable
+    std::unique_ptr<BlockStmt> body;
+};
+
+struct ForEachStmt : Stmt {
+    TypeRef elem_type;
+    std::string var_name;
+    SourceLoc var_loc;
+    ExprPtr iterable;
     std::unique_ptr<BlockStmt> body;
 };
 

@@ -37,6 +37,7 @@ enum class TokenKind {
     KwString,
     KwVoid,
     KwList,
+    KwAny,
     KwTrue,
     KwFalse,
     KwEcho,
@@ -66,7 +67,9 @@ enum class TokenKind {
 
     // Operators
     Plus,
+    PlusPlus,
     Minus,
+    MinusMinus,
     Star,
     Slash,
     Percent,

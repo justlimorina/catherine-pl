@@ -6,8 +6,13 @@
 // echo -n <expr>;
 
 void echoErr(string s);
+void echoErr(any x);
 void assert(bool cond);
 void assert(bool cond, string msg);
+
+// Runtime type inspection:
+// string check(any value);             // Returns "int", "float", "bool", "string", "list", or class name
+// bool check(any value, type expected);// e.g. check(nums[0], int) or check(nums[0]) == int
 
 string read();
 string read(string prompt);
@@ -20,9 +25,13 @@ bool readBool(string prompt);
 
 int toInt(string s);
 int toInt(float x);
+int toInt(any x);
 float toFloat(string s);
 float toFloat(int x);
+float toFloat(any x);
 string toString(int x);
 string toString(float x);
 string toString(bool b);
+string toString(any x);
 bool toBool(string s);
+bool toBool(any x);

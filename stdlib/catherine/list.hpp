@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <initializer_list>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -11,6 +12,25 @@ template <typename T>
 class List {
 public:
     List() = default;
+    List(std::initializer_list<T> init) : data_(init) {}
+
+    static std::string cath_type_name() {
+        return "list";
+    }
+
+    T& at_ref(int index) {
+        if (index < 0 || index >= static_cast<int>(data_.size())) {
+            throw std::runtime_error("list index out of bounds: " + std::to_string(index));
+        }
+        return data_[static_cast<size_t>(index)];
+    }
+
+    const T& at_ref(int index) const {
+        if (index < 0 || index >= static_cast<int>(data_.size())) {
+            throw std::runtime_error("list index out of bounds: " + std::to_string(index));
+        }
+        return data_[static_cast<size_t>(index)];
+    }
 
     int len() const {
         return static_cast<int>(data_.size());
@@ -134,5 +154,19 @@ public:
 private:
     std::vector<T> data_;
 };
+
+template <typename T>
+inline std::string to_str(const List<T>& list) {
+    const auto& raw = list.raw();
+    std::string out = "[";
+    for (size_t i = 0; i < raw.size(); ++i) {
+        if (i > 0) {
+            out += ", ";
+        }
+        out += to_str(raw[i]);
+    }
+    out += "]";
+    return out;
+}
 
 } // namespace catherine

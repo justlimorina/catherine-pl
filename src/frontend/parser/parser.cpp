@@ -55,12 +55,16 @@ bool Parser::isBuiltinTypeStart(size_t offset) const {
     TokenKind k = peek(offset).kind;
     return k == TokenKind::KwInt || k == TokenKind::KwFloat ||
            k == TokenKind::KwBool || k == TokenKind::KwString ||
-           k == TokenKind::KwVoid || k == TokenKind::KwList;
+           k == TokenKind::KwVoid || k == TokenKind::KwList ||
+           k == TokenKind::KwAny;
 }
 
 bool Parser::looksLikeTypeAndVarDecl() const {
     if (isBuiltinTypeStart(0)) {
-        return true;
+        if (peek(0).kind == TokenKind::KwList && peek(1).kind == TokenKind::Less) {
+            return true;
+        }
+        return peek(1).kind == TokenKind::Ident;
     }
     // User class type declaration: `ClassName varName`
     if (peek(0).kind == TokenKind::Ident && peek(1).kind == TokenKind::Ident) {
@@ -72,13 +76,9 @@ bool Parser::looksLikeTypeAndVarDecl() const {
 bool Parser::looksLikeFuncDecl() const {
     size_t i = 0;
     if (isBuiltinTypeStart(i)) {
-        if (peek(i).kind == TokenKind::KwList) {
-            ++i;
-            if (peek(i).kind != TokenKind::Less) {
-                return false;
-            }
+        if (peek(i).kind == TokenKind::KwList && peek(i + 1).kind == TokenKind::Less) {
+            i += 2;
             int depth = 1;
-            ++i;
             while (depth > 0 && peek(i).kind != TokenKind::Eof) {
                 if (peek(i).kind == TokenKind::Less) {
                     ++depth;
@@ -109,11 +109,15 @@ TypeRef Parser::parseType() {
     if (match(TokenKind::KwBool)) return TypeRef::makeBool();
     if (match(TokenKind::KwString)) return TypeRef::makeString();
     if (match(TokenKind::KwVoid)) return TypeRef::makeVoid();
+    if (match(TokenKind::KwAny)) return TypeRef::makeAny();
     if (match(TokenKind::KwList)) {
-        expect(TokenKind::Less, "expected '<' after 'list'");
-        TypeRef elem = parseType();
-        expect(TokenKind::Greater, "expected '>' after list element type");
-        return TypeRef::makeList(std::move(elem));
+        if (match(TokenKind::Less)) {
+            TypeRef elem = parseType();
+            expect(TokenKind::Greater, "expected '>' after list element type");
+            return TypeRef::makeList(std::move(elem));
+        }
+        // Hybrid untyped list -> list<any>
+        return TypeRef::makeList(TypeRef::makeAny());
     }
     if (match(TokenKind::Ident)) {
         return TypeRef::makeClass(previous().lexeme);
@@ -409,9 +413,8 @@ StmtPtr Parser::parseReturnStmt() {
 
 StmtPtr Parser::parseIfStmt() {
     SourceLoc loc = expect(TokenKind::KwIf, "expected 'if'").loc;
-    expect(TokenKind::LParen, "expected '(' after 'if'");
+    // Parentheses are optional: both `if (cond) {` and `if cond {` work cleanly.
     ExprPtr cond = parseExpr();
-    expect(TokenKind::RParen, "expected ')' after if condition");
     auto then_branch = parseBlock();
     StmtPtr else_branch;
     if (match(TokenKind::KwElse)) {
@@ -431,9 +434,8 @@ StmtPtr Parser::parseIfStmt() {
 
 StmtPtr Parser::parseWhileStmt() {
     SourceLoc loc = expect(TokenKind::KwWhile, "expected 'while'").loc;
-    expect(TokenKind::LParen, "expected '(' after 'while'");
+    // Parentheses are optional: both `while (cond) {` and `while cond {` work cleanly.
     ExprPtr cond = parseExpr();
-    expect(TokenKind::RParen, "expected ')' after while condition");
     auto body = parseBlock();
     auto stmt = std::make_unique<WhileStmt>();
     stmt->loc = loc;
@@ -444,7 +446,31 @@ StmtPtr Parser::parseWhileStmt() {
 
 StmtPtr Parser::parseForStmt() {
     SourceLoc loc = expect(TokenKind::KwFor, "expected 'for'").loc;
-    expect(TokenKind::LParen, "expected '(' after 'for'");
+    bool has_paren = match(TokenKind::LParen);
+
+    // Detect range-based `for Type var : iterable { ... }`
+    if (looksLikeTypeAndVarDecl()) {
+        size_t saved_pos = pos_;
+        TypeRef etype = parseType();
+        if (check(TokenKind::Ident) && peek(1).kind == TokenKind::Colon) {
+            Token vtok = advance(); // var name
+            advance();              // ':'
+            ExprPtr iter = parseExpr();
+            if (has_paren) {
+                expect(TokenKind::RParen, "expected ')' after range-for header");
+            }
+            auto body = parseBlock();
+            auto fe = std::make_unique<ForEachStmt>();
+            fe->loc = loc;
+            fe->elem_type = std::move(etype);
+            fe->var_name = vtok.lexeme;
+            fe->var_loc = vtok.loc;
+            fe->iterable = std::move(iter);
+            fe->body = std::move(body);
+            return fe;
+        }
+        pos_ = saved_pos;
+    }
 
     StmtPtr init;
     if (match(TokenKind::Semicolon)) {
@@ -470,10 +496,13 @@ StmtPtr Parser::parseForStmt() {
     expect(TokenKind::Semicolon, "expected ';' after for condition");
 
     ExprPtr step;
-    if (!check(TokenKind::RParen)) {
+    TokenKind stop_tok = has_paren ? TokenKind::RParen : TokenKind::LBrace;
+    if (!check(stop_tok)) {
         step = parseExpr();
     }
-    expect(TokenKind::RParen, "expected ')' after for step");
+    if (has_paren) {
+        expect(TokenKind::RParen, "expected ')' after for step");
+    }
 
     auto body = parseBlock();
     auto stmt = std::make_unique<ForStmt>();
@@ -522,7 +551,8 @@ ExprPtr Parser::parseAssign() {
         ExprPtr value = parseAssign();
         auto* as_ident = dynamic_cast<IdentExpr*>(expr.get());
         auto* as_member = dynamic_cast<MemberExpr*>(expr.get());
-        if (!as_ident && !as_member) {
+        auto* as_index = dynamic_cast<IndexExpr*>(expr.get());
+        if (!as_ident && !as_member && !as_index) {
             throw ParseError(op_tok.loc, "invalid assignment target");
         }
         auto assign = std::make_unique<AssignExpr>();
@@ -621,6 +651,21 @@ ExprPtr Parser::parseFactor() {
 }
 
 ExprPtr Parser::parseUnary() {
+    if (match(TokenKind::PlusPlus) || match(TokenKind::MinusMinus)) {
+        Token op = previous();
+        ExprPtr target = parseUnary();
+        if (!dynamic_cast<IdentExpr*>(target.get()) &&
+            !dynamic_cast<MemberExpr*>(target.get()) &&
+            !dynamic_cast<IndexExpr*>(target.get())) {
+            throw ParseError(op.loc, "invalid operand for '" + op.lexeme + "'");
+        }
+        auto up = std::make_unique<UpdateExpr>();
+        up->loc = op.loc;
+        up->op = op.lexeme;
+        up->is_prefix = true;
+        up->target = std::move(target);
+        return up;
+    }
     if (match(TokenKind::Minus) || match(TokenKind::Bang)) {
         Token op = previous();
         auto un = std::make_unique<UnaryExpr>();
@@ -659,6 +704,28 @@ ExprPtr Parser::parsePostfix() {
                 mem->member = member.lexeme;
                 expr = std::move(mem);
             }
+        } else if (match(TokenKind::LBracket)) {
+            SourceLoc bloc = previous().loc;
+            ExprPtr idx = parseExpr();
+            expect(TokenKind::RBracket, "expected ']' after index expression");
+            auto node = std::make_unique<IndexExpr>();
+            node->loc = bloc;
+            node->object = std::move(expr);
+            node->index = std::move(idx);
+            expr = std::move(node);
+        } else if (match(TokenKind::PlusPlus) || match(TokenKind::MinusMinus)) {
+            Token op = previous();
+            if (!dynamic_cast<IdentExpr*>(expr.get()) &&
+                !dynamic_cast<MemberExpr*>(expr.get()) &&
+                !dynamic_cast<IndexExpr*>(expr.get())) {
+                throw ParseError(op.loc, "invalid operand for '" + op.lexeme + "'");
+            }
+            auto up = std::make_unique<UpdateExpr>();
+            up->loc = op.loc;
+            up->op = op.lexeme;
+            up->is_prefix = false;
+            up->target = std::move(expr);
+            expr = std::move(up);
         } else {
             break;
         }
@@ -743,6 +810,31 @@ ExprPtr Parser::parsePrimary() {
     }
     if (check(TokenKind::InterpPart)) {
         return parseInterpString();
+    }
+    if (match(TokenKind::LBracket)) {
+        SourceLoc lloc = previous().loc;
+        auto list_lit = std::make_unique<ListLitExpr>();
+        list_lit->loc = lloc;
+        if (!check(TokenKind::RBracket)) {
+            list_lit->elements = parseArgList(TokenKind::RBracket);
+        }
+        expect(TokenKind::RBracket, "expected ']' to close list literal");
+        return list_lit;
+    }
+    if (isBuiltinTypeStart(0)) {
+        SourceLoc tloc = peek().loc;
+        TypeRef t;
+        if (match(TokenKind::KwInt)) t = TypeRef::makeInt();
+        else if (match(TokenKind::KwFloat)) t = TypeRef::makeFloat();
+        else if (match(TokenKind::KwBool)) t = TypeRef::makeBool();
+        else if (match(TokenKind::KwString)) t = TypeRef::makeString();
+        else if (match(TokenKind::KwVoid)) t = TypeRef::makeVoid();
+        else if (match(TokenKind::KwAny)) t = TypeRef::makeAny();
+        else if (match(TokenKind::KwList)) t = TypeRef::makeList(TypeRef::makeAny());
+        auto tl = std::make_unique<TypeLitExpr>();
+        tl->loc = tloc;
+        tl->type = std::move(t);
+        return tl;
     }
     if (match(TokenKind::LParen)) {
         ExprPtr inner = parseExpr();

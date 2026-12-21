@@ -77,6 +77,12 @@ Value callStdlibFunction(
             }
             return std::monostate{};
         }
+        if (name == "check") {
+            if (args.size() == 1) {
+                return valueTypeName(args[0]);
+            }
+            return valueTypeName(args[0]) == std::get<std::string>(args[1]);
+        }
         if (name == "toInt") {
             if (auto* s = std::get_if<std::string>(&args[0])) {
                 return catherine::basic::toInt(*s);
@@ -99,6 +105,9 @@ Value callStdlibFunction(
             return valueToString(args[0]);
         }
         if (name == "toBool") {
+            if (auto* b = std::get_if<bool>(&args[0])) {
+                return *b;
+            }
             return catherine::basic::toBool(std::get<std::string>(args[0]));
         }
     }

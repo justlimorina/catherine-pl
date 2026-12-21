@@ -1,0 +1,41 @@
+lib list;
+
+// Hybrid untyped list + check(...) + optional parens + i++
+list nums [10, 20, "Eva", 90];
+echo "mixed list: ${nums}";
+
+int sum = 0;
+for int i = 0; i < nums.len(); i++ {
+    if check(nums[i]) == int {
+        echo "int[${i}]: ${nums[i]}";
+        sum += toInt(nums[i]);
+    } else if check(nums[i], string) {
+        echo "str[${i}]: ${nums[i]}";
+    } else {
+        echo "other[${i}]: ${check(nums[i])}";
+    }
+}
+echo "sum of ints: ${sum}";
+
+// Typed list with bracket init, indexing, and range-for
+list<int> scores [80, 90, 100];
+scores[1] = 95;
+echo "scores: ${scores}";
+for int s : scores {
+    echo "score: ${s}";
+}
+
+// String read-only indexing
+string word = "Catherine";
+echo "first char: ${word[0]}, last char: ${word[8]}";
+
+// Check type on class instance
+class Person {
+    string name;
+    Person(string n) {
+        name = n;
+    }
+}
+Person p ["Ed"];
+echo "is Person: ${check(p) == Person}";
+echo "type of scores: ${check(scores)}";

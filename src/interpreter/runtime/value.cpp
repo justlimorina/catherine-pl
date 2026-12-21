@@ -75,6 +75,18 @@ bool valueEquals(const Value& a, const Value& b) {
     return false;
 }
 
+std::string valueTypeName(const Value& v) {
+    if (std::holds_alternative<int>(v)) return "int";
+    if (std::holds_alternative<double>(v)) return "float";
+    if (std::holds_alternative<bool>(v)) return "bool";
+    if (std::holds_alternative<std::string>(v)) return "string";
+    if (std::holds_alternative<std::shared_ptr<ListVal>>(v)) return "list";
+    if (auto* o = std::get_if<std::shared_ptr<ObjectVal>>(&v)) {
+        return (*o) ? (*o)->class_name : "void";
+    }
+    return "void";
+}
+
 TypeRef valueType(const Value& v) {
     if (std::holds_alternative<int>(v)) return TypeRef::makeInt();
     if (std::holds_alternative<double>(v)) return TypeRef::makeFloat();

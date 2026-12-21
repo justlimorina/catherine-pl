@@ -89,6 +89,8 @@ Value Interpreter::defaultValue(const TypeRef& type) {
             l->elem_type = type.elem_type ? *type.elem_type : TypeRef::makeUnknown();
             return l;
         }
+        case TypeRef::Kind::Any:
+            return std::monostate{};
         case TypeRef::Kind::Class:
             return createObject(type.name, nullptr, SourceLoc{});
         default:
@@ -214,11 +216,24 @@ void Interpreter::execStmt(
         for (const auto& d : vd->decls) {
             Value val;
             if (d.has_ctor_args) {
-                std::vector<Value> cargs;
-                for (const auto& a : d.ctor_args) {
-                    cargs.push_back(evalExpr(*a, env, self));
+                if (vd->type.kind == TypeRef::Kind::List) {
+                    auto l = std::make_shared<ListVal>();
+                    l->elem_type = vd->type.elem_type ? *vd->type.elem_type : TypeRef::makeAny();
+                    for (const auto& a : d.ctor_args) {
+                        Value el = evalExpr(*a, env, self);
+                        if (l->elem_type.kind == TypeRef::Kind::Float && std::holds_alternative<int>(el)) {
+                            el = static_cast<double>(std::get<int>(el));
+                        }
+                        l->items.push_back(std::move(el));
+                    }
+                    val = std::move(l);
+                } else {
+                    std::vector<Value> cargs;
+                    for (const auto& a : d.ctor_args) {
+                        cargs.push_back(evalExpr(*a, env, self));
+                    }
+                    val = createObject(vd->type.name, &cargs, d.loc);
                 }
-                val = createObject(vd->type.name, &cargs, d.loc);
             } else if (d.init_expr) {
                 val = evalExpr(*d.init_expr, env, self);
                 if (vd->type.kind == TypeRef::Kind::Float && std::holds_alternative<int>(val)) {
@@ -324,6 +339,29 @@ void Interpreter::execStmt(
         }
         return;
     }
+    if (auto* fe = dynamic_cast<const ForEachStmt*>(&stmt)) {
+        Value iter_val = evalExpr(*fe->iterable, env, self);
+        auto list = std::get<std::shared_ptr<ListVal>>(iter_val);
+        if (!list) {
+            return;
+        }
+        for (const auto& raw_item : list->items) {
+            Value item = raw_item;
+            if (fe->elem_type.kind == TypeRef::Kind::Float && std::holds_alternative<int>(item)) {
+                item = static_cast<double>(std::get<int>(item));
+            }
+            auto iter_env = std::make_shared<Environment>(env);
+            iter_env->define(fe->var_name, fe->elem_type, std::move(item));
+            try {
+                execBlock(*fe->body, iter_env, self, false);
+            } catch (const BreakSignal&) {
+                break;
+            } catch (const ContinueSignal&) {
+                continue;
+            }
+        }
+        return;
+    }
     if (auto* es = dynamic_cast<const ExprStmt*>(&stmt)) {
         evalExpr(*es->expr, env, self);
         return;
@@ -401,7 +439,97 @@ Value Interpreter::evalExpr(
         return cond ? evalExpr(*pipe->true_expr, env, self) : evalExpr(*pipe->false_expr, env, self);
     }
 
+    if (auto* tl = dynamic_cast<const TypeLitExpr*>(&expr)) {
+        switch (tl->type.kind) {
+            case TypeRef::Kind::Int: return std::string("int");
+            case TypeRef::Kind::Float: return std::string("float");
+            case TypeRef::Kind::Bool: return std::string("bool");
+            case TypeRef::Kind::String: return std::string("string");
+            case TypeRef::Kind::Void: return std::string("void");
+            case TypeRef::Kind::Any: return std::string("any");
+            case TypeRef::Kind::List: return std::string("list");
+            case TypeRef::Kind::Class: return tl->type.name;
+            default: return std::string("unknown");
+        }
+    }
+
+    if (auto* list_lit = dynamic_cast<const ListLitExpr*>(&expr)) {
+        auto l = std::make_shared<ListVal>();
+        l->elem_type = list_lit->elem_type;
+        for (const auto& el_expr : list_lit->elements) {
+            Value el = evalExpr(*el_expr, env, self);
+            if (l->elem_type.kind == TypeRef::Kind::Float && std::holds_alternative<int>(el)) {
+                el = static_cast<double>(std::get<int>(el));
+            }
+            l->items.push_back(std::move(el));
+        }
+        return l;
+    }
+
+    if (auto* idx = dynamic_cast<const IndexExpr*>(&expr)) {
+        Value obj_val = evalExpr(*idx->object, env, self);
+        int i = std::get<int>(evalExpr(*idx->index, env, self));
+        if (auto* s = std::get_if<std::string>(&obj_val)) {
+            if (i < 0 || i >= static_cast<int>(s->size())) {
+                throw RuntimeError(idx->loc, "string index out of bounds: " + std::to_string(i));
+            }
+            return std::string(1, (*s)[static_cast<size_t>(i)]);
+        }
+        auto list = std::get<std::shared_ptr<ListVal>>(obj_val);
+        if (!list || i < 0 || i >= static_cast<int>(list->items.size())) {
+            throw RuntimeError(idx->loc, "list index out of bounds: " + std::to_string(i));
+        }
+        return list->items[static_cast<size_t>(i)];
+    }
+
+    if (auto* up = dynamic_cast<const UpdateExpr*>(&expr)) {
+        int delta = (up->op == "++") ? 1 : -1;
+        auto bump = [&](const Value& cur) -> Value {
+            if (auto* i = std::get_if<int>(&cur)) return *i + delta;
+            if (auto* d = std::get_if<double>(&cur)) return *d + static_cast<double>(delta);
+            throw RuntimeError(up->loc, "operator '" + up->op + "' requires numeric value");
+        };
+        if (auto* id = dynamic_cast<const IdentExpr*>(up->target.get())) {
+            if (self && id->is_class_field) {
+                auto fit = self->fields.find(id->name);
+                if (fit != self->fields.end()) {
+                    Value old_v = fit->second;
+                    Value new_v = bump(old_v);
+                    fit->second = new_v;
+                    return up->is_prefix ? new_v : old_v;
+                }
+            }
+            Binding* b = env->findBinding(id->name);
+            if (!b) throw RuntimeError(up->loc, "undefined variable '" + id->name + "'");
+            Value old_v = b->value;
+            Value new_v = bump(old_v);
+            b->value = new_v;
+            return up->is_prefix ? new_v : old_v;
+        }
+        if (auto* mem = dynamic_cast<const MemberExpr*>(up->target.get())) {
+            auto obj = std::get<std::shared_ptr<ObjectVal>>(evalExpr(*mem->object, env, self));
+            Value old_v = obj->fields[mem->member];
+            Value new_v = bump(old_v);
+            obj->fields[mem->member] = new_v;
+            return up->is_prefix ? new_v : old_v;
+        }
+        if (auto* idx = dynamic_cast<const IndexExpr*>(up->target.get())) {
+            auto list = std::get<std::shared_ptr<ListVal>>(evalExpr(*idx->object, env, self));
+            int i = std::get<int>(evalExpr(*idx->index, env, self));
+            if (!list || i < 0 || i >= static_cast<int>(list->items.size())) {
+                throw RuntimeError(up->loc, "list index out of bounds: " + std::to_string(i));
+            }
+            Value old_v = list->items[static_cast<size_t>(i)];
+            Value new_v = bump(old_v);
+            list->items[static_cast<size_t>(i)] = new_v;
+            return up->is_prefix ? new_v : old_v;
+        }
+    }
+
     if (auto* id = dynamic_cast<const IdentExpr*>(&expr)) {
+        if (id->is_type_literal) {
+            return id->name;
+        }
         if (!id->resolved_stdlib_module.empty()) {
             Value val;
             if (isStdlibConstant(id->resolved_stdlib_module, id->name, val)) {
@@ -582,6 +710,16 @@ Value Interpreter::evalExpr(
             }
             Value res = applyOp(obj->fields[mem->member], ftype);
             obj->fields[mem->member] = res;
+            return res;
+        }
+        if (auto* idx = dynamic_cast<const IndexExpr*>(as->target.get())) {
+            auto list = std::get<std::shared_ptr<ListVal>>(evalExpr(*idx->object, env, self));
+            int i = std::get<int>(evalExpr(*idx->index, env, self));
+            if (!list || i < 0 || i >= static_cast<int>(list->items.size())) {
+                throw RuntimeError(as->loc, "list index out of bounds: " + std::to_string(i));
+            }
+            Value res = applyOp(list->items[static_cast<size_t>(i)], list->elem_type);
+            list->items[static_cast<size_t>(i)] = res;
             return res;
         }
     }

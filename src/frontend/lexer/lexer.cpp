@@ -23,6 +23,7 @@ const char* tokenKindName(TokenKind kind) {
         case TokenKind::KwString: return "'string'";
         case TokenKind::KwVoid: return "'void'";
         case TokenKind::KwList: return "'list'";
+        case TokenKind::KwAny: return "'any'";
         case TokenKind::KwTrue: return "'true'";
         case TokenKind::KwFalse: return "'false'";
         case TokenKind::KwEcho: return "'echo'";
@@ -48,7 +49,9 @@ const char* tokenKindName(TokenKind kind) {
         case TokenKind::Colon: return "':'";
         case TokenKind::Pipe: return "'|'";
         case TokenKind::Plus: return "'+'";
+        case TokenKind::PlusPlus: return "'++'";
         case TokenKind::Minus: return "'-'";
+        case TokenKind::MinusMinus: return "'--'";
         case TokenKind::Star: return "'*'";
         case TokenKind::Slash: return "'/'";
         case TokenKind::Percent: return "'%'";
@@ -209,6 +212,7 @@ Token Lexer::lexIdentOrKeyword() {
         {"string", TokenKind::KwString},
         {"void", TokenKind::KwVoid},
         {"list", TokenKind::KwList},
+        {"any", TokenKind::KwAny},
         {"true", TokenKind::KwTrue},
         {"false", TokenKind::KwFalse},
         {"echo", TokenKind::KwEcho},
@@ -292,7 +296,10 @@ std::vector<Token> Lexer::tokenize() {
             case '.': tokens.push_back({TokenKind::Dot, ".", loc}); break;
             case ':': tokens.push_back({TokenKind::Colon, ":", loc}); break;
             case '+':
-                if (peek() == '=') {
+                if (peek() == '+') {
+                    advance();
+                    tokens.push_back({TokenKind::PlusPlus, "++", loc});
+                } else if (peek() == '=') {
                     advance();
                     tokens.push_back({TokenKind::PlusEqual, "+=", loc});
                 } else {
@@ -300,7 +307,10 @@ std::vector<Token> Lexer::tokenize() {
                 }
                 break;
             case '-':
-                if (peek() == '=') {
+                if (peek() == '-') {
+                    advance();
+                    tokens.push_back({TokenKind::MinusMinus, "--", loc});
+                } else if (peek() == '=') {
                     advance();
                     tokens.push_back({TokenKind::MinusEqual, "-=", loc});
                 } else {

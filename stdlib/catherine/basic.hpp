@@ -1,6 +1,7 @@
 #pragma once
 
 #include <catherine/runtime.hpp>
+#include <catherine/any.hpp>
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
@@ -15,7 +16,8 @@ inline void echo(const std::string& s) {
 
 template <typename T>
 inline void echo(const T& v) {
-    std::cout << catherine::to_str(v) << '\n';
+    using catherine::to_str;
+    std::cout << to_str(v) << '\n';
 }
 
 inline void echo_n(const std::string& s) {
@@ -24,7 +26,8 @@ inline void echo_n(const std::string& s) {
 
 template <typename T>
 inline void echo_n(const T& v) {
-    std::cout << catherine::to_str(v) << std::flush;
+    using catherine::to_str;
+    std::cout << to_str(v) << std::flush;
 }
 
 inline void echoErr(const std::string& s) {
@@ -33,7 +36,8 @@ inline void echoErr(const std::string& s) {
 
 template <typename T>
 inline void echoErr(const T& v) {
-    std::cerr << catherine::to_str(v) << '\n';
+    using catherine::to_str;
+    std::cerr << to_str(v) << '\n';
 }
 
 inline std::string read() {
@@ -149,6 +153,39 @@ inline void cath_assert(bool cond, const std::string& msg) {
     if (!cond) {
         throw std::runtime_error("Assertion failed: " + msg);
     }
+}
+
+inline int toInt(const catherine::Any& a) {
+    return a.asInt();
+}
+
+inline double toFloat(const catherine::Any& a) {
+    return a.asFloat();
+}
+
+inline std::string toString(const catherine::Any& a) {
+    return a.toString();
+}
+
+inline bool toBool(const catherine::Any& a) {
+    return a.asBool();
+}
+
+inline std::string type_name(int) { return "int"; }
+inline std::string type_name(double) { return "float"; }
+inline std::string type_name(bool) { return "bool"; }
+inline std::string type_name(const std::string&) { return "string"; }
+inline std::string type_name(const char*) { return "string"; }
+inline std::string type_name(const catherine::Any& a) { return a.typeName(); }
+
+template <typename T>
+inline std::string type_name(const T&) {
+    return T::cath_type_name();
+}
+
+template <typename T>
+inline bool check_type(const T& val, const std::string& expected) {
+    return type_name(val) == expected;
 }
 
 } // namespace catherine::basic

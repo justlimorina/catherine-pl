@@ -188,6 +188,44 @@ int main() {
         assert(out == "6:12:5:-1:x-y:ba:3:1:abcd:true:true:true\n");
     }
 
+    // 10. Hybrid list, check(...), indexing [], ++/--, optional parens, range-for
+    {
+        auto [rc, out] = runCode(R"(
+            lib list;
+            class Person { string name; Person(string n) { name = n; } }
+            list nums [10, 20, "Eva", 90];
+            int total = 0;
+            for int i = 0; i < nums.len(); i++ {
+                if check(nums[i]) == int {
+                    total += toInt(nums[i]);
+                } else if check(nums[i], string) {
+                    echo nums[i];
+                }
+            }
+            list<int> xs = [1, 2, 3];
+            xs[0]++;
+            int rsum = 0;
+            for int x : xs {
+                rsum += x;
+            }
+            int k = 5;
+            int post = k++;
+            int pre = --k;
+            Person p ["Ed"];
+            string w = "cat";
+            echo "${total}|${xs}|${rsum}|${post}|${pre}|${check(p) == Person}|${w[1]}";
+        )");
+        assert(rc == 0);
+        assert(out == "Eva\n120|[2, 2, 3]|7|5|5|true|a\n");
+    }
+
+    // 11. Runtime out-of-bounds on nums[4]
+    assert(expectRuntimeErr(R"(
+        lib list;
+        list nums [10, 20, "Eva", 90];
+        echo nums[4];
+    )"));
+
     std::cout << "[PASS] test_interpreter\n";
     return 0;
 }

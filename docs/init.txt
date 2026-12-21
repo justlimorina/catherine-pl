@@ -6,14 +6,15 @@ echo 3;
 echo 3 + 3;
 echo -n "Hello, ${name}!"; // Print without trailing newline
 
-/// Variable declarations (string, int, bool, float, ...)
+/// Variable declarations (string, int, bool, float, any, ...)
 string name;
 int a;              // Integer, one variable
 int b, c, d;        // Integer, two or more variables
 bool yesno;         // Boolean
 
 /// Library declarations
-lib basic;             // Built-in library
+lib basic;             // Built-in library (implicitly imported)
+lib list;              // Typed and hybrid lists
 lib "seconddegree";    // User library
 
 /// Class setup ('public' by default, like struct in C++)
@@ -37,4 +38,61 @@ class check {
     void print() {
         echo "Name: ${name} - Age: ${age}";
     }
+}
+
+/// Control flow (parentheses around conditions are optional)
+int score = 85;
+if score >= 90 {
+    echo "A";
+} else if score >= 80 {
+    echo "B";
+} else {
+    echo "C";
+}
+
+int n = 3;
+while n > 0 {
+    echo n;
+    n--;
+}
+
+/// The "for" Loop & range-for
+int total = 0;
+for int i = 1; i <= 5; i++ {
+    total += i;
+}
+
+/// Typed & hybrid lists with check(...)
+list<int> scores [10, 20, 30];
+for int s : scores {
+    echo s;
+}
+
+list nums [10, 20, "Eva", 90];
+for int i = 0; i < nums.len(); i++ {
+    if check(nums[i]) == int { echo nums[i]; }
+}
+
+
+int n = 3;
+while n > 0 {
+    echo n;
+    n--;
+}
+
+/// The "for" Loop & range-for
+int total = 0;
+for int i = 1; i <= 5; i++ {
+    total += i;
+}
+
+/// Typed & hybrid lists with check(...)
+list<int> scores [10, 20, 30];
+for int s : scores {
+    echo s;
+}
+
+list nums [10, 20, "Eva", 90];
+for int i = 0; i < nums.len(); i++ {
+    if check(nums[i]) == int { echo nums[i]; }
 }

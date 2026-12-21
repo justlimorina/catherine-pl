@@ -1,5 +1,8 @@
 // Standard library: lib list;
 // C++17 runtime header: <catherine/list.hpp>
+// Supports typed lists (`list<int> nums [10, 20, 30];`),
+// hybrid dynamic lists (`list mixed [10, 20, "Eva", 90];`),
+// list literals (`= [10, 20, 30]`), and bracket indexing (`nums[i]`).
 
 class list<T> {
     public:

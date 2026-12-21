@@ -132,6 +132,65 @@ int main() {
     assert(throwsSema(R"(echo nowSec();)", "lib time;"));
     assert(throwsSema(R"(echo randInt(1, 6);)", "lib random;"));
 
+    // 13. Optional parens on if / else if / else / while / for, range-for, ++/--
+    {
+        auto prog = cath::parseSource(R"(
+            lib list;
+            int a = 2;
+            if (a + 1) == 3 {
+                a++;
+            } else if a > 0 {
+                --a;
+            } else {
+                a = 0;
+            }
+            while a < 5 {
+                a++;
+            }
+            list<int> xs [1, 2, 3];
+            for int i = 0; i < xs.len(); i++ {
+                xs[i]++;
+            }
+            for int x : xs {
+                echo x;
+            }
+        )", "ctrl.rine");
+        cath::SemaContext sema;
+        sema.checkProgram(prog);
+    }
+
+    // 14. Hybrid list, check(...) == int/Class, and safety rejections
+    {
+        auto prog = cath::parseSource(R"(
+            lib list;
+            class Person { string name; }
+            Person p;
+            list nums [10, 20, "Eva", 90];
+            if check(nums[0]) == int { echo toInt(nums[0]); }
+            if check(nums[2], string) { echo nums[2]; }
+            if check(p) == Person { echo "ok"; }
+        )", "hybrid.rine");
+        cath::SemaContext sema;
+        sema.checkProgram(prog);
+    }
+
+    assert(throwsSema(R"(
+        lib list;
+        list mixed [1, "a"];
+        mixed.sort();
+    )", "primitive element type"));
+
+    assert(throwsSema(R"(
+        string s = "hi";
+        s[0] = "H";
+    )", "immutable"));
+
+    assert(throwsSema(R"(
+        lib list;
+        list nums [1, "a"];
+        if check(nums[0]) == UnknownType { echo 1; }
+    )", "unknown variable"));
+
     std::cout << "[PASS] test_frontend\n";
     return 0;
 }

@@ -1,28 +1,41 @@
 lib "helper_math";
+lib list;
 
 echo "add int: ${add(2, 3)}";
 echo "add float: ${add(1.5, 2.25)}";
 
 int score = 85;
-if (score >= 90) {
+if score >= 90 {
     echo "grade: A";
-} else if (score >= 80) {
+} else if score >= 80 {
     echo "grade: B";
 } else {
     echo "grade: C";
 }
 
+// Parenthesized style still works too
+if (score + 5) == 90 {
+    echo "bonus check: ok";
+}
+
 int sum = 0;
-for (int i = 1; i <= 10; i += 1) {
-    if (i == 3) {
+for int i = 1; i <= 10; i++ {
+    if i == 3 {
         continue;
     }
-    if (i == 7) {
+    if i == 7 {
         break;
     }
     sum += i;
 }
 echo "sum (skip 3, stop at 7): ${sum}";
+
+list<int> vals [2, 4, 6];
+int total = 0;
+for int v : vals {
+    total += v;
+}
+echo "range-for total: ${total}";
 
 int val = 10;
 val -= 2;
@@ -30,8 +43,8 @@ val *= 3;
 echo "val: ${val}";
 
 int count = 3;
-while (count > 0) {
+while count > 0 {
     echo -n "${count} ";
-    count -= 1;
+    count--;
 }
 echo "go!";

@@ -1,9 +1,17 @@
 #pragma once
 
 #include <sstream>
+#include <stdexcept>
 #include <string>
 
 namespace catherine {
+
+inline std::string cath_char_at(const std::string& s, int index) {
+    if (index < 0 || index >= static_cast<int>(s.size())) {
+        throw std::runtime_error("string index out of bounds: " + std::to_string(index));
+    }
+    return std::string(1, s[static_cast<size_t>(index)]);
+}
 
 inline std::string format_float(double v) {
     if (v == 0.0) {

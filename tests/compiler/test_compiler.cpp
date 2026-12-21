@@ -98,6 +98,35 @@ int main() {
         fs::remove_all(tmp_dir);
     }
 
+    // 4. Hybrid list, check(...) == int/Class, range-for, ++/-- compile cleanly
+    {
+        fs::path tmp_dir = fs::temp_directory_path() / "catherine_compiler_test_hybrid";
+        fs::remove_all(tmp_dir);
+        fs::create_directories(tmp_dir);
+
+        auto prog = cath::parseSource(R"(
+            lib list;
+            class Person { string name; Person(string n) { name = n; } }
+            list nums [10, 20, "Eva", 90];
+            for int i = 0; i < nums.len(); i++ {
+                if check(nums[i]) == int { echo nums[i]; }
+            }
+            Person p ["Ed"];
+            echo check(p) == Person;
+            list<int> xs [1, 2, 3];
+            for int x : xs { echo x; }
+            echo xs;
+        )", "hybrid.rine");
+        cath::SemaContext sema;
+        sema.checkProgram(prog);
+
+        fs::path bin = tmp_dir / "hybrid_app";
+        auto res = cath::compiler::buildExecutable(prog, sema.importedStdlibs(), {bin.string(), false, ""});
+        assert(res.ok);
+        assert(fs::exists(bin));
+        fs::remove_all(tmp_dir);
+    }
+
     std::cout << "[PASS] test_compiler\n";
     return 0;
 }

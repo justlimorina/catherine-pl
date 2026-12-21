@@ -32,6 +32,7 @@ struct ObjectVal {
 };
 
 std::string valueToString(const Value& v);
+std::string valueTypeName(const Value& v);
 bool valueEquals(const Value& a, const Value& b);
 double valueAsDouble(const Value& v);
 TypeRef valueType(const Value& v);
